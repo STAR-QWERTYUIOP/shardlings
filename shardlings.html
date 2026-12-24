@@ -104,7 +104,7 @@ input[type=search],select{background:var(--ink2);border:1px solid var(--line);co
 .flip.tease .back{box-shadow:0 0 40px 6px var(--glow);animation:pulse 1s infinite}
 @keyframes pulse{50%{box-shadow:0 0 70px 14px var(--glow)}}
 .flip.up .card{box-shadow:0 0 50px 4px var(--glow)}
-.newtag{position:absolute;top:-10px;left:50%;transform:translateX(-50%) rotateY(180deg);background:var(--acc2);color:#04241f;font-weight:900;font-size:11px;padding:2px 9px;border-radius:999px;z-index:3;backface-visibility:hidden}
+.flip>.newtag,.newtag{position:absolute;inset:auto;top:-10px;left:50%;width:auto;height:auto;line-height:1.4;transform:translateX(-50%) rotateY(180deg);background:var(--acc2);color:#04241f;font-weight:900;font-size:11px;padding:2px 9px;border-radius:999px;z-index:3;backface-visibility:hidden}
 .rlabel{position:absolute;bottom:-28px;left:0;right:0;text-align:center;font-weight:800;font-size:13px;transform:rotateY(180deg);backface-visibility:hidden}
 .burst{position:fixed;pointer-events:none;width:8px;height:8px;border-radius:50%;z-index:60;animation:burst 1s var(--ease) forwards}
 @keyframes burst{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
@@ -554,7 +554,7 @@ document.addEventListener('change',e=>{const id=e.target.id;if(id==='brar')BV.ra
 $('nav').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;TAB=b.dataset.t;[...$('nav').children].forEach(x=>x.classList.toggle('on',x===b));$('main').scrollTop=0;render()};
 $('setBtn').onclick=settings;
 $('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('on')};
-addEventListener('keydown',e=>{if(e.key==='Escape'){if($('modal').classList.contains('on'))$('modal').classList.remove('on');else settings()}
+addEventListener('keydown',e=>{if((e.key==='p'||e.key==='P')&&!e.repeat&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){if($('modal').classList.contains('on'))$('modal').classList.remove('on');else settings();return}if(e.key==='Escape'){if($('modal').classList.contains('on'))$('modal').classList.remove('on');else settings()}
   if(TAB==='battle'&&B&&!B.over&&!e.target.closest('input')){if(e.key===' '||e.key==='Enter'){e.preventDefault();act('atk')}if(e.key>='1'&&e.key<='6')act('sw',+e.key-1);if(e.key==='e')act('evo')}});
 setInterval(()=>{const t=$('tmr');if(t){const tl=TIMER-(Date.now()-G.lastTimer);t.textContent=tl<=0?'Ready now':'Ready in '+fmtT(tl)}},1000);
 addEventListener('beforeunload',save);
