@@ -452,6 +452,11 @@ let B=null;
 const fighter=(c,mult=1)=>({c,hp:Math.round(c.hp*mult),max:Math.round(c.hp*mult),mult});
 function botTeam(L){const R=rng(L*977+G.stats.battles),n=Math.min(6,3+Math.floor(L/2)),boss=L%5===0,t=[];
   for(let i=0;i<n;i++){const s=Math.min(2,Math.floor((L-1)/4)+(R()<.3?1:0));let L2=CRL.filter(c=>c.s===s);if(boss&&i===n-1)L2=CRL.filter(c=>c.s===2&&c.rar>=4);t.push(fighter(L2[Math.floor(R()*L2.length)],1+.07*(L-1)+(boss&&i===n-1?.25:0)))}return t}
+const teamCode=()=>'SH1:'+G.team.filter(k=>ownsCreature(k)).join(',');
+function readCode(t){const m=String(t||'').trim().match(/^SH1:([\d,-]+)$/);if(!m)return null;const ks=m[1].split(',').filter(k=>CR[k]).slice(0,6);return ks.length?ks:null}
+function friendBattle(){const ks=readCode(($('fcode')||{}).value);if(!ks)return toast('That is not a Shardlings team code');
+  const team=G.team.filter(k=>ownsCreature(k)).map(k=>fighter(CR[k]));if(!team.length)return toast('Pick at least one card for your team');
+  B={me:team,bot:ks.map(k=>fighter(CR[k])),a:0,b:0,log:"Friend battle. Your move!",busy:false,L:0,friend:1};G.stats.battles++;save();render()}
 function startBattle(){const team=G.team.filter(k=>ownsCreature(k)).map(k=>fighter(CR[k]));if(!team.length)return toast('Pick at least one card for your team');
   B={me:team,bot:botTeam(G.boss),a:0,b:0,log:'Battle '+G.boss+(G.boss%5===0?' · BOSS':'')+'. Your move!',busy:false,L:G.boss};G.stats.battles++;quest('battle',1);save();render()}
 const isWeak=(att,def)=>EL[def.c.ei][4]===EL[att.c.ei][0];
@@ -490,6 +495,7 @@ function act(kind,arg){if(!B||B.busy||B.over)return;const me=B.me[B.a];
     render();
     setTimeout(()=>{if(!B)return;B.anim=null;if(B.me[B.a].hp<=0){const n=nextAlive(B.me);if(n<0)return endBattle(false);B.a=n;B.log+=` · ${esc(B.me[n].c.name)} steps in`}B.busy=false;render()},650)},700)}
 function endBattle(win){B.over=true;B.busy=false;const L=B.L;
+  if(B.friend){if(win){G.stats.friendWins=(G.stats.friendWins||0)+1;SFX.win();B.log="🏆 You beat your friend's team!"}else{SFX.lose();B.log="Your friend's team won this time."}save();hud();render();return}
   if(win){G.stats.wins++;quest('win',1);const coins=80+20*L;addCoins(coins);const pk=L%5===0?'prem':'mix';G.packs.push(pk);G.boss++;G.stats.bestBoss=Math.max(G.stats.bestBoss,L);SFX.win();
     B.log=`🏆 You win! +${fmt(coins)} coins and a ${packById(pk).name}.`}
   else{SFX.lose();B.log='Your team was beaten. Try a stronger team, or use weaknesses.'}save();hud();render()}
@@ -564,6 +570,8 @@ function vBattle(){if(B&&!B.closed){const me=B.me[B.a],bo=B.bot[B.b],nk=me.c.ei+
      return `<div class="panel foe" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><h3 style="font-size:15px">Next up${boss?' · <span style="color:var(--r5)">Boss</span>':''}</h3><span class="muted">${foe.length} creature${foe.length>1?'s':''} · strength ×${(1+.07*(G.boss-1)).toFixed(2)}</span></div>
      <div class="bench" style="margin-top:10px">${foe.map((f,i)=>`<div title="${esc(f.c.name)} · ${f.max} HP · weak to ${EL[f.c.ei][4]}" style="${boss&&i===foe.length-1?'outline:2px solid var(--r5);border-radius:8px':''}">${cardHTML(f.c,0,{mini:1})}</div>`).join('')}</div>
      <div class="muted" style="margin-top:10px">Their weaknesses: <b>${weak.join(', ')}</b>. Bring those elements for double damage.</div></div>`})()}
+   <div class="panel" style="margin-bottom:14px"><h3 style="font-size:15px">Friend battle</h3><div class="muted" style="margin:4px 0 10px">Copy your team code and send it to a friend, or paste theirs to fight their team. Friend battles don't move you up the ladder.${G.stats.friendWins?` Friend wins: <b>${G.stats.friendWins}</b>.`:''}</div>
+   <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost" data-a="tcode" ${G.team.length?'':'disabled'}>Copy my team code</button><input id="fcode" placeholder="Paste a team code" style="flex:1;min-width:180px" aria-label="Friend's team code"><button class="btn" data-a="ffight" ${G.team.length?'':'disabled'}>Fight</button></div></div>
    <div class="row" style="justify-content:space-between"><h3 style="font-size:15px">Your team (${G.team.length}/6)</h3><button class="btn ghost sm" data-a="auto" title="Picks the cards that counter the team in Next up">Auto-pick vs next foe</button></div>
    <div class="team">${G.team.map(k=>cardHTML(CR[k],0,{attr:`data-a="tdel:${k}"`})).join('')||'<span class="muted">Tap cards below to add them.</span>'}</div>
    <h3 style="font-size:15px;margin:16px 0 10px">Your creatures (${mine.length})</h3><div class="grid">${mine.slice(0,90).map(c=>cardHTML(c,0,{mini:1,attr:`data-a="tadd:${c.key}" style="${G.team.includes(c.key)?'opacity:.4':''}"`})).join('')||'<p class="muted">Open some packs to get creatures.</p>'}</div>`}
@@ -610,7 +618,9 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
    case 'ccraft':craft(CR[arg]);break;
    case 'dustdup':{let n=0,d=0;for(const id of Object.keys(G.cards)){const k=owned(id)-1;if(k<=0)continue;const{c,v}=parse(id);d+=k*DUSTV[c.rar]*VARM[v];n+=k;G.cards[id]=1}G.dust+=d;G.stats.dust+=d;SFX.coin();toast(`Dusted ${n} duplicates for ✨ ${fmt(d)}`);save();break}
    case 'auto':G.team=bestTeam();save();toast('Team picked to counter Battle '+G.boss);break;
-   case 'fight':startBattle();return;case 'atk':return act('atk');case 'evo':return act('evo');case 'sw':return act('sw',+arg);
+   case 'fight':startBattle();return;
+   case 'tcode':{const c=teamCode();(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Team code copied'),()=>prompt('Copy your team code:',c));return}
+   case 'ffight':friendBattle();return;case 'atk':return act('atk');case 'evo':return act('evo');case 'sw':return act('sw',+arg);
    case 'forfeit':B.over=true;B.log='You forfeited.';break;case 'bclose':B=null;break;
    case 'qc':{const D=dailyCheck();const Q=QPOOL.find(x=>x[0]===arg);if(!D.done[arg]&&(D.prog[arg]||0)>=Q[2]){D.done[arg]=1;addCoins(150,'Quest: '+Q[1]);SFX.coin();save()}break}
    default:return}
