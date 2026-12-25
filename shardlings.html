@@ -453,6 +453,25 @@ function botTeam(L){const R=rng(L*977+G.stats.battles),n=Math.min(6,3+Math.floor
 function startBattle(){const team=G.team.filter(k=>ownsCreature(k)).map(k=>fighter(CR[k]));if(!team.length)return toast('Pick at least one card for your team');
   B={me:team,bot:botTeam(G.boss),a:0,b:0,log:'Battle '+G.boss+(G.boss%5===0?' · BOSS':'')+'. Your move!',busy:false,L:G.boss};G.stats.battles++;quest('battle',1);save();render()}
 const isWeak=(att,def)=>EL[def.c.ei][4]===EL[att.c.ei][0];
+// Auto-pick: the team that does best against the next opponent (the same team botTeam builds for the Fight button).
+// It plays the fight out with average damage (weaknesses ×2 both ways, your cards step in in team order) and builds
+// the team one slot at a time, each time adding the card that makes that fight go best. So it brings counters to
+// their weaknesses, avoids cards their creatures hit for double, and puts the right card first.
+function bestTeam(){const own=CRL.filter(c=>ownsCreature(c.key)),foe=botTeam(G.boss);if(!own.length)return[];
+  const hit=(a,d)=>a.c.dmg*a.mult*(isWeak(a,d)?2:1);
+  const play=cs=>{const me=cs.map(c=>fighter(c)),bo=foe.map(f=>({...f,hp:f.max}));let a=0,b=0;
+    for(let t=0;t<300;t++){bo[b].hp-=hit(me[a],bo[b]);if(bo[b].hp<=0){b=nextAlive(bo);if(b<0)return 2+me.reduce((x,f)=>x+Math.max(0,f.hp)/f.max,0)/me.length}
+      else{me[a].hp-=hit(bo[b],me[a]);if(me[a].hp<=0){a=nextAlive(me);if(a<0)break}}}
+    return 1-bo.reduce((x,f)=>x+Math.max(0,f.hp),0)/bo.reduce((x,f)=>x+f.max,0)};
+  const team=[];while(team.length<Math.min(6,own.length)){let bc=null,bs=-1;
+    for(const c of own){if(team.includes(c))continue;const sc=play([...team,c]);if(sc>bs){bs=sc;bc=c}}team.push(bc)}
+  // then check it against the plain strongest-six with real dice and the bot's switching, and keep whichever wins more
+  const real=cs=>{let w=0;for(let k=0;k<100;k++){const me=cs.map(c=>fighter(c)),bo=foe.map(f=>({...f,hp:f.max}));let a=0,b=0,t=0;
+      for(;t<300;t++){bo[b].hp-=dmgOf(me[a],bo[b]);if(bo[b].hp<=0){b=nextAlive(bo);if(b<0){w++;break}continue}
+        const bi=bo.findIndex((f,i)=>f.hp>0&&i!==b&&!isWeak(me[a],f));if(isWeak(me[a],bo[b])&&bi>=0&&Math.random()<.35){b=bi;continue}
+        me[a].hp-=dmgOf(bo[b],me[a]);if(me[a].hp<=0){a=nextAlive(me);if(a<0)break}}}return w};
+  const strong=own.slice().sort((x,y)=>y.dmg*y.hp-x.dmg*x.hp).slice(0,6);
+  return (real(strong)>real(team)?strong:team).map(c=>c.key)}
 function dmgOf(att,def){return Math.round(att.c.dmg*att.mult*(isWeak(att,def)?2:1)*(.9+Math.random()*.2))}
 function strike(side){const me=side==='me',att=me?B.me[B.a]:B.bot[B.b],def=me?B.bot[B.b]:B.me[B.a],d=dmgOf(att,def);def.hp=Math.max(0,def.hp-d);
   B.log=`${esc(att.c.name)} used ${esc(att.c.move)}: ${d} damage${isWeak(att,def)?' · <b style="color:var(--gold)">super effective!</b>':''}`;SFX.hit();B.anim={[me?'me':'bot']:'lunge',[me?'bot':'me']:'hit'}}
@@ -529,7 +548,7 @@ function vBattle(){if(B&&!B.closed){const me=B.me[B.a],bo=B.bot[B.b],nk=me.c.ei+
      return `<div class="panel foe" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><h3 style="font-size:15px">Next up${boss?' · <span style="color:var(--r5)">Boss</span>':''}</h3><span class="muted">${foe.length} creature${foe.length>1?'s':''} · strength ×${(1+.07*(G.boss-1)).toFixed(2)}</span></div>
      <div class="bench" style="margin-top:10px">${foe.map((f,i)=>`<div title="${esc(f.c.name)} · ${f.max} HP · weak to ${EL[f.c.ei][4]}" style="${boss&&i===foe.length-1?'outline:2px solid var(--r5);border-radius:8px':''}">${cardHTML(f.c,0,{mini:1})}</div>`).join('')}</div>
      <div class="muted" style="margin-top:10px">Their weaknesses: <b>${weak.join(', ')}</b>. Bring those elements for double damage.</div></div>`})()}
-   <div class="row" style="justify-content:space-between"><h3 style="font-size:15px">Your team (${G.team.length}/6)</h3><button class="btn ghost sm" data-a="auto">Auto-pick strongest</button></div>
+   <div class="row" style="justify-content:space-between"><h3 style="font-size:15px">Your team (${G.team.length}/6)</h3><button class="btn ghost sm" data-a="auto" title="Picks the cards that counter the team in Next up">Auto-pick vs next foe</button></div>
    <div class="team">${G.team.map(k=>cardHTML(CR[k],0,{attr:`data-a="tdel:${k}"`})).join('')||'<span class="muted">Tap cards below to add them.</span>'}</div>
    <h3 style="font-size:15px;margin:16px 0 10px">Your creatures (${mine.length})</h3><div class="grid">${mine.slice(0,90).map(c=>cardHTML(c,0,{mini:1,attr:`data-a="tadd:${c.key}" style="${G.team.includes(c.key)?'opacity:.4':''}"`})).join('')||'<p class="muted">Open some packs to get creatures.</p>'}</div>`}
 function vQuests(){const D=dailyCheck(),tl=TIMER-(Date.now()-G.lastTimer);
@@ -569,7 +588,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
    case 'reset':if(confirm('Reset all Shardlings progress?')){localStorage.removeItem(KEY);location.reload()}return;
    case 'tadd':if(!G.team.includes(arg)&&G.team.length<6)G.team.push(arg);save();break;
    case 'tdel':G.team=G.team.filter(k=>k!==arg);save();break;
-   case 'auto':G.team=CRL.filter(c=>ownsCreature(c.key)).sort((a,b)=>b.dmg*b.hp-a.dmg*a.hp).slice(0,6).map(c=>c.key);save();break;
+   case 'auto':G.team=bestTeam();save();toast('Team picked to counter Battle '+G.boss);break;
    case 'fight':startBattle();return;case 'atk':return act('atk');case 'evo':return act('evo');case 'sw':return act('sw',+arg);
    case 'forfeit':B.over=true;B.log='You forfeited.';break;case 'bclose':B=null;break;
    case 'qc':{const D=dailyCheck();const Q=QPOOL.find(x=>x[0]===arg);if(!D.done[arg]&&(D.prog[arg]||0)>=Q[2]){D.done[arg]=1;addCoins(150,'Quest: '+Q[1]);SFX.coin();save()}break}
