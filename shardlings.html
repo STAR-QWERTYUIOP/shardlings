@@ -115,6 +115,8 @@ input[type=search],select{background:var(--ink2);border:1px solid var(--line);co
 .rcount{font-variant-numeric:tabular-nums;margin-top:6px}
 .rcards.sum .flip{--w:130px;margin-bottom:26px;animation:deal .4s var(--ease) backwards}
 .rcards.sum .flip:nth-child(2){animation-delay:.05s}.rcards.sum .flip:nth-child(3){animation-delay:.1s}.rcards.sum .flip:nth-child(4){animation-delay:.15s}.rcards.sum .flip:nth-child(5){animation-delay:.2s}.rcards.sum .flip:nth-child(n+6){animation-delay:.25s}
+.ctile{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.dustbig{font-family:Unbounded;font-weight:700;font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .burst{position:fixed;pointer-events:none;width:8px;height:8px;border-radius:50%;z-index:60;animation:burst 1s var(--ease) forwards}
 @keyframes burst{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
 /* modal */
@@ -186,7 +188,7 @@ input[type=search],select{background:var(--ink2);border:1px solid var(--line);co
  <button class="iconbtn" id="setBtn" aria-label="Pause and settings">⚙️</button>
 </header>
 <nav id="nav">
- <button data-t="packs" class="on">Packs</button><button data-t="book">Book</button><button data-t="market">Market</button><button data-t="battle">Battle</button><button data-t="quests">Quests</button>
+ <button data-t="packs" class="on">Packs</button><button data-t="book">Book</button><button data-t="market">Market</button><button data-t="craft">Craft</button><button data-t="battle">Battle</button><button data-t="quests">Quests</button>
 </nav>
 <main id="main"></main>
 </div>
@@ -492,8 +494,8 @@ function endBattle(win){B.over=true;B.busy=false;const L=B.L;
     B.log=`🏆 You win! +${fmt(coins)} coins and a ${packById(pk).name}.`}
   else{SFX.lose();B.log='Your team was beaten. Try a stronger team, or use weaknesses.'}save();hud();render()}
 // ================= views =================
-let TAB='packs',BV={el:-1,q:'',rar:'-1',own:'all',v:'0',fav:false,page:0},MV={sort:'value'};
-function render(){const m=$('main');m.innerHTML='<div class="sec">'+({packs:vPacks,book:vBook,market:vMarket,battle:vBattle,quests:vQuests}[TAB])()+'</div>';hud()}
+let TAB='packs',CV={rar:-1},BV={el:-1,q:'',rar:'-1',own:'all',v:'0',fav:false,page:0},MV={sort:'value'};
+function render(){const m=$('main');m.innerHTML='<div class="sec">'+({packs:vPacks,book:vBook,market:vMarket,craft:vCraft,battle:vBattle,quests:vQuests}[TAB])()+'</div>';hud()}
 function oddsHTML(o){return '<div class="odds">'+RAR.map((r,i)=>ODDS[o][i]?`<b style="color:${RCOL[i]}">${r}</b><span>${ODDS[o][i]}%</span>`:'').join('')+`<b>Holo/Gold</b><span>${(VODDS[o][2]*100).toFixed(1)}% / ${(VODDS[o][3]*100).toFixed(1)}%</span></div>`}
 function vPacks(){const D=dailyCheck(),tl=TIMER-(Date.now()-G.lastTimer);
   const inv={};G.packs.forEach(p=>inv[p]=(inv[p]||0)+1);
@@ -505,6 +507,20 @@ function vPacks(){const D=dailyCheck(),tl=TIMER-(Date.now()-G.lastTimer);
    <h2 class="h2">Shop</h2><div class="packs">${PACKS.map(p=>`<div class="pk" style="--a:${p.a};--b:${p.b}"><div class="emb">${p.emb}</div><h3>${p.name}</h3>${oddsHTML(p.odds)}<button class="btn" data-a="buy:${p.id}" ${G.coins<p.cost?'disabled':''}>🪙 ${p.cost}</button></div>`).join('')}</div>
    <p class="muted" style="margin-top:16px">5 cards per pack, the last one Rare or better. No real money: coins come from battles, selling cards and dailies.</p>`}
 const fmtT=ms=>{const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+'h ':'')+m+'m '+(h?'':x+'s')};
+// Craft: one menu for turning spare cards into dust and dust into missing cards.
+function spare(id){return Math.max(0,owned(id)-(G.settings.keep?1:0))}
+function vCraft(){const rf=c=>CV.rar<0||c.rar===CV.rar;
+  const brk=Object.keys(G.cards).filter(id=>spare(id)>0&&rf(parse(id).c)).map(id=>{const{c,v}=parse(id);return{id,c,v,n:spare(id),d:DUSTV[c.rar]*VARM[v]}}).sort((a,b)=>b.d-a.d);
+  const miss=CRL.filter(c=>rf(c)&&!owned(cid(c,0))).sort((a,b)=>(G.dust>=CRAFT[b.rar])-(G.dust>=CRAFT[a.rar])||b.rar-a.rar);
+  const dupD=Object.keys(G.cards).reduce((t,id)=>t+Math.max(0,owned(id)-1)*DUSTV[parse(id).c.rar]*VARM[parse(id).v],0);
+  const chips=`<div class="etabs" style="margin:12px 0"><button class="${CV.rar<0?'on':''}" data-a="crar:-1">All</button>${RAR.map((r,i)=>`<button class="${CV.rar===i?'on':''}" style="--c:${RCOL[i]}" data-a="crar:${i}">${r}</button>`).join('')}</div>`;
+  const tile=(c,v,inner)=>`<div class="ctile">${cardHTML(c,v,{mini:1})}${inner}</div>`;
+  return `<div class="panel" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><div><h2 style="font-size:18px">Craft</h2><div class="muted">Break down spare cards into dust, then spend dust on cards you're missing. ${G.settings.keep?'Your last copy of each card is kept safe.':'Keep-one-copy is off in settings: you can dust your last copy.'}</div></div><div class="dustbig">✨ ${fmt(G.dust)}</div></div>
+     <div class="row" style="margin-top:12px"><button class="btn sm" data-a="dustdup" ${dupD?'':'disabled'}>Dust all duplicates (+✨ ${fmt(dupD)})</button></div></div>${chips}
+   <h3 style="font-size:15px;margin:6px 0 10px">Break down (${brk.length})</h3>
+   <div class="grid">${brk.slice(0,60).map(x=>tile(x.c,x.v,`<div class="muted">×${x.n} spare</div><button class="btn sm ghost" data-a="cdust:${x.id}">Dust +✨ ${x.d}</button>`)).join('')||'<p class="muted">No spare cards yet. Open packs to get duplicates.</p>'}</div>
+   <h3 style="font-size:15px;margin:22px 0 10px">Craft missing cards (${miss.length})</h3>
+   <div class="grid">${miss.slice(0,60).map(c=>tile(c,0,`<div class="muted" style="color:${RCOL[c.rar]}">${RAR[c.rar]}</div><button class="btn sm" data-a="ccraft:${c.key}" ${G.dust<CRAFT[c.rar]?'disabled':''}>Craft ✨ ${fmt(CRAFT[c.rar])}</button>`)).join('')||'<p class="muted">You have every card in this rarity. Nice.</p>'}</div>`}
 function vBook(){const tp=totalPct();let L=CRL.slice();const v=+BV.v;
   if(BV.el>=0)L=L.filter(c=>c.ei===BV.el);if(BV.rar!=='-1')L=L.filter(c=>c.rar===+BV.rar);
   const has=c=>owned(cid(c,v))>0;
@@ -560,7 +576,7 @@ function vQuests(){const D=dailyCheck(),tl=TIMER-(Date.now()-G.lastTimer);
 function cardModal(id){const{c,v}=parse(id),n=owned(id),nk=c.s<2?CR[c.ei+'-'+c.bi+'-'+(c.s+1)]:null,pk=c.s>0?CR[c.ei+'-'+c.bi+'-'+(c.s-1)]:null;
   $('mbox').innerHTML=`<div class="det">${cardHTML(c,v,{miss:!n})}<div style="flex:1;min-width:220px"><h2 style="font-size:20px">${n?esc(c.name):'Not found yet'}</h2><div class="muted" style="margin-bottom:10px"><span style="color:${RCOL[c.rar]}">${RAR[c.rar]}</span> · ${VAR[v]} · ${STG[c.s]} form · ${EL[c.ei][0]} ${BODY[c.bi][0]}</div>
    ${[['You own',n],['HP',c.hp],['Move',c.move+' · '+c.dmg],['Weak to',c.weak],['Market price','🪙 '+price(id)],['Dust value','✨ '+DUSTV[c.rar]*VARM[v]],['Evolves from',pk?(ownsCreature(pk.key)?pk.name:'???'):'—'],['Evolves into',nk?(ownsCreature(nk.key)?nk.name:'???'):'—']].map(([a,b])=>`<div class="kv"><span>${a}</span><b>${esc(b)}</b></div>`).join('')}
-   <div class="row" style="margin-top:14px">${n?`<button class="btn sm" data-a="sell:${id}" ${G.settings.keep&&n<=1?'disabled':''}>Sell 🪙 ${sellPrice(id)}</button><button class="btn sm ghost" data-a="dust:${id}" ${G.settings.keep&&n<=1?'disabled':''}>Turn into dust</button><button class="btn sm ghost" data-a="favt:${id}">${G.fav[id]?'⭐ Unfavourite':'☆ Favourite'}</button>`:v===0?`<button class="btn sm" data-a="craft:${c.key}" ${G.dust<CRAFT[c.rar]?'disabled':''}>Craft for ✨ ${CRAFT[c.rar]}</button>`:'<span class="muted">Variants can only be pulled from packs.</span>'}<button class="btn sm ghost" data-a="mclose">Close</button></div></div></div>`;
+   <div class="row" style="margin-top:14px">${n?`<button class="btn sm" data-a="sell:${id}" ${G.settings.keep&&n<=1?'disabled':''}>Sell 🪙 ${sellPrice(id)}</button><button class="btn sm ghost" data-a="gocraft">✨ Dust in Craft</button><button class="btn sm ghost" data-a="favt:${id}">${G.fav[id]?'⭐ Unfavourite':'☆ Favourite'}</button>`:v===0?`<button class="btn sm" data-a="gocraft">✨ Craft it in Craft (${CRAFT[c.rar]})</button>`:'<span class="muted">Variants can only be pulled from packs.</span>'}<button class="btn sm ghost" data-a="mclose">Close</button></div></div></div>`;
   $('modal').classList.add('on');$('modal').dataset.id=id}
 function settings(){$('mbox').innerHTML=`<h2 style="font-size:20px;margin-bottom:8px">Paused</h2>
   <div class="tog"><span>Sound</span><button class="sw ${G.settings.sound?'on':''}" data-a="set:sound"></button></div>
@@ -588,6 +604,11 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
    case 'reset':if(confirm('Reset all Shardlings progress?')){localStorage.removeItem(KEY);location.reload()}return;
    case 'tadd':if(!G.team.includes(arg)&&G.team.length<6)G.team.push(arg);save();break;
    case 'tdel':G.team=G.team.filter(k=>k!==arg);save();break;
+   case 'gocraft':$('modal').classList.remove('on');TAB='craft';[...$('nav').children].forEach(x=>x.classList.toggle('on',x.dataset.t==='craft'));$('main').scrollTop=0;break;
+   case 'crar':CV.rar=+arg;break;
+   case 'cdust':if(spare(arg)>0)dustIt(arg);break;
+   case 'ccraft':craft(CR[arg]);break;
+   case 'dustdup':{let n=0,d=0;for(const id of Object.keys(G.cards)){const k=owned(id)-1;if(k<=0)continue;const{c,v}=parse(id);d+=k*DUSTV[c.rar]*VARM[v];n+=k;G.cards[id]=1}G.dust+=d;G.stats.dust+=d;SFX.coin();toast(`Dusted ${n} duplicates for ✨ ${fmt(d)}`);save();break}
    case 'auto':G.team=bestTeam();save();toast('Team picked to counter Battle '+G.boss);break;
    case 'fight':startBattle();return;case 'atk':return act('atk');case 'evo':return act('evo');case 'sw':return act('sw',+arg);
    case 'forfeit':B.over=true;B.log='You forfeited.';break;case 'bclose':B=null;break;
