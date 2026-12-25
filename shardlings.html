@@ -106,7 +106,15 @@ input[type=search],select{background:var(--ink2);border:1px solid var(--line);co
 @keyframes pulse{50%{box-shadow:0 0 70px 14px var(--glow)}}
 .flip.up .card{box-shadow:0 0 50px 4px var(--glow)}
 .flip>.newtag,.newtag{position:absolute;inset:auto;top:-10px;left:50%;width:auto;height:auto;line-height:1.4;transform:translateX(-50%) rotateY(180deg);background:var(--acc2);color:#04241f;font-weight:900;font-size:11px;padding:2px 9px;border-radius:999px;z-index:3;backface-visibility:hidden}
-.rlabel{position:absolute;bottom:-28px;left:0;right:0;text-align:center;font-weight:800;font-size:13px;transform:rotateY(180deg);backface-visibility:hidden}
+.rlabel{position:absolute;top:auto;bottom:-28px;left:0;right:0;text-align:center;font-weight:800;font-size:13px;transform:rotateY(180deg);backface-visibility:hidden}
+.rstack{position:relative;width:190px;aspect-ratio:5/7;perspective:1200px;cursor:pointer;margin-bottom:18px;outline:none}
+.rstack:focus-visible{box-shadow:0 0 0 3px var(--acc2);border-radius:18px}
+.rstack .slot{position:absolute;inset:0;transform:translate(calc(var(--k)*4px),calc(var(--k)*-4px)) rotate(calc(var(--k)*1.2deg));transition:transform .45s var(--ease),opacity .4s var(--ease);animation:deal .5s var(--ease) backwards}
+.rstack .slot .flip{width:100%;animation:none}
+.rstack .slot.gone{transform:translate(-60vw,30px) rotate(-16deg);opacity:0;pointer-events:none}
+.rcount{font-variant-numeric:tabular-nums;margin-top:6px}
+.rcards.sum .flip{--w:130px;margin-bottom:26px;animation:deal .4s var(--ease) backwards}
+.rcards.sum .flip:nth-child(2){animation-delay:.05s}.rcards.sum .flip:nth-child(3){animation-delay:.1s}.rcards.sum .flip:nth-child(4){animation-delay:.15s}.rcards.sum .flip:nth-child(5){animation-delay:.2s}.rcards.sum .flip:nth-child(n+6){animation-delay:.25s}
 .burst{position:fixed;pointer-events:none;width:8px;height:8px;border-radius:50%;z-index:60;animation:burst 1s var(--ease) forwards}
 @keyframes burst{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
 /* modal */
@@ -409,13 +417,26 @@ function openPack(pid,src){const p=packById(pid);if(src==='buy'){if(G.coins<p.co
 function reveal(p,res){const R=$('reveal');R.innerHTML=`<div class="muted" id="rHint">Tap the pack to open it</div><div class="rpack shake" id="rPack" style="--a:${p.a};--b:${p.b}"><div class="flap"></div><div class="emb">${p.emb}</div><div class="lbl">${p.name}</div></div>`;R.classList.add('on');
   const top=Math.max(...res.map(r=>r.c.rar));
   const open=()=>{const pk=$('rPack');if(!pk||pk.classList.contains('tear'))return;pk.classList.remove('shake');pk.classList.add('tear');SFX.tear();
-    setTimeout(()=>{R.innerHTML=`<div class="muted">Tap each card to flip it</div><div class="rcards">${res.map((r,i)=>`<div class="flip ${r.c.rar>=3||r.v>=2?'tease':''}" data-i="${i}" style="--glow:${r.v===3?'#ffcf5a':RCOL[r.c.rar]};animation-delay:${i*.08}s"><div class="back">✦</div>${cardHTML(r.c,r.v)}${r.isNew?'<div class="newtag">NEW</div>':''}<div class="rlabel" style="color:${RCOL[r.c.rar]}">${RAR[r.c.rar]}${r.v?' · '+VAR[r.v]:''}</div></div>`).join('')}</div><div class="row"><button class="btn ghost" id="rAll">Reveal all</button><button class="btn" id="rDone" style="display:none">Done</button></div>`;
-      let n=0;const flip=el=>{if(el.classList.contains('up'))return;const r=res[+el.dataset.i];if(r.c.rar>=4)el.classList.add('slow');el.classList.add('up');el.classList.remove('tease');SFX.flip(r.c.rar);
-        if(r.c.rar>=3||r.v>=2)setTimeout(()=>burst(el,r.v===3?'#ffcf5a':RCOL[r.c.rar],r.c.rar>=4?40:20),r.c.rar>=4?700:250);
-        if(++n===res.length){$('rDone').style.display='';$('rAll').style.display='none'}};
-      R.querySelectorAll('.flip').forEach(el=>el.onclick=()=>flip(el));
-      $('rAll').onclick=()=>R.querySelectorAll('.flip').forEach((el,i)=>setTimeout(()=>flip(el),i*220));
-      $('rDone').onclick=()=>{R.classList.remove('on');R.innerHTML='';render()}},G.settings.calm?50:900)};
+    // the pack lands as one face-down pile, rarest at the bottom: tap to flip the top card, tap again to slide it away
+    setTimeout(()=>{const ord=res.map((r,i)=>i).sort((x,y)=>res[x].c.rar-res[y].c.rar||res[x].v-res[y].v),n=ord.length;
+      const face=(r,i,up)=>`<div class="flip ${up?'up':r.c.rar>=3||r.v>=2?'tease':''}" data-i="${i}" style="--glow:${r.v===3?'#ffcf5a':RCOL[r.c.rar]}"><div class="back">✦</div>${cardHTML(r.c,r.v)}${r.isNew?'<div class="newtag">NEW</div>':''}<div class="rlabel" style="color:${RCOL[r.c.rar]}">${RAR[r.c.rar]}${r.v?' · '+VAR[r.v]:''}</div></div>`;
+      R.innerHTML=`<div class="muted" id="rHint">Tap the pile to flip the top card</div><div class="rstack" id="rStack" role="button" tabindex="0" aria-label="Card pile">${ord.map((i,k)=>`<div class="slot" style="--k:${k};z-index:${n-k};animation-delay:${k*.07}s">${face(res[i],i)}</div>`).join('')}</div><div class="muted rcount" id="rCount">1 / ${n}</div><div class="row"><button class="btn ghost" id="rAll">Reveal all</button></div>`;
+      const slots=[...R.querySelectorAll('.rstack .slot')];let cur=0,busy=false;
+      const restack=()=>slots.forEach((el,k)=>{if(k>=cur)el.style.setProperty('--k',k-cur)});
+      const flip=el=>{const r=res[+el.dataset.i];if(r.c.rar>=4)el.classList.add('slow');el.classList.add('up');el.classList.remove('tease');SFX.flip(r.c.rar);
+        if(r.c.rar>=3||r.v>=2)setTimeout(()=>burst(el,r.v===3?'#ffcf5a':RCOL[r.c.rar],r.c.rar>=4?40:20),r.c.rar>=4?700:250)};
+      const done=()=>{removeEventListener('keydown',key,true);R.classList.remove('on');R.innerHTML='';render()};
+      const summary=()=>{R.innerHTML=`<div class="muted">You got</div><div class="rcards sum">${ord.map(i=>face(res[i],i,true)).join('')}</div><div class="row"><button class="btn" id="rDone">Done</button></div>`;$('rDone').onclick=done;$('rDone').focus()};
+      const step=()=>{if(busy||cur>=n)return;const sl=slots[cur],f=sl.firstElementChild;
+        if(!f.classList.contains('up')){flip(f);busy=true;setTimeout(()=>busy=false,f.classList.contains('slow')?900:350);if(cur===n-1)$('rHint').textContent='Tap to see everything';else $('rHint').textContent='Tap to put it aside';return}
+        sl.classList.add('gone');SFX.click();cur++;if(cur>=n)return setTimeout(summary,G.settings.calm?0:350);
+        restack();$('rCount').textContent=(cur+1)+' / '+n;$('rHint').textContent='Tap the pile to flip the top card'};
+      const key=e=>{if(!R.classList.contains('on'))return removeEventListener('keydown',key,true);
+        if(['Space','Enter','ArrowRight'].includes(e.code)){e.preventDefault();e.stopPropagation();if($('rDone'))done();else step()}};
+      addEventListener('keydown',key,true);
+      $('rStack').onclick=step;
+      $('rAll').onclick=()=>{slots.slice(cur).forEach(sl=>{const f=sl.firstElementChild;if(!f.classList.contains('up'))SFX.flip(res[+f.dataset.i].c.rar)});summary()};
+      $('rStack').focus()},G.settings.calm?50:900)};
   $('rPack').onclick=open;setTimeout(open,G.settings.calm?200:1600)}
 function burst(el,col,n){if(G.settings.calm)return;const b=el.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2;for(let i=0;i<n;i++){const d=document.createElement('div');d.className='burst';const a=Math.random()*6.283,r=80+Math.random()*160;d.style.cssText=`left:${cx}px;top:${cy}px;background:${col};--dx:${Math.cos(a)*r}px;--dy:${Math.sin(a)*r}px`;document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}}
 // ================= daily / quests =================
@@ -441,12 +462,12 @@ function act(kind,arg){if(!B||B.busy||B.over)return;const me=B.me[B.a];
   else if(kind==='sw'){if(B.me[arg].hp<=0||arg===B.a)return;B.a=arg;B.log='Go, '+esc(B.me[arg].c.name)+'!'}
   else if(kind==='evo'){const nk=me.c.ei+'-'+me.c.bi+'-'+(me.c.s+1);if(!CR[nk]||!ownsCreature(nk))return;const ratio=me.hp/me.max;me.c=CR[nk];me.max=Math.round(me.c.hp*me.mult);me.hp=Math.max(1,Math.round(me.max*ratio));B.log=`✨ Evolved into ${esc(me.c.name)}!`;SFX.flip(3)}
   B.busy=true;render();
-  setTimeout(()=>{B.anim=null;
+  setTimeout(()=>{if(!B)return;B.anim=null;
     if(B.bot[B.b].hp<=0){const n=nextAlive(B.bot);if(n<0)return endBattle(true);B.b=n;B.log+=` · Foe sends out ${esc(B.bot[n].c.name)}`}
     else{const bot=B.bot[B.b];const bi=B.bot.findIndex((f,i)=>f.hp>0&&i!==B.b&&!isWeak(B.me[B.a],f));
       if(isWeak(B.me[B.a],bot)&&bi>=0&&Math.random()<.35){B.b=bi;B.log='Foe switched to '+esc(B.bot[bi].c.name)}else strike('bot');}
     render();
-    setTimeout(()=>{B.anim=null;if(B.me[B.a].hp<=0){const n=nextAlive(B.me);if(n<0)return endBattle(false);B.a=n;B.log+=` · ${esc(B.me[n].c.name)} steps in`}B.busy=false;render()},650)},700)}
+    setTimeout(()=>{if(!B)return;B.anim=null;if(B.me[B.a].hp<=0){const n=nextAlive(B.me);if(n<0)return endBattle(false);B.a=n;B.log+=` · ${esc(B.me[n].c.name)} steps in`}B.busy=false;render()},650)},700)}
 function endBattle(win){B.over=true;B.busy=false;const L=B.L;
   if(win){G.stats.wins++;quest('win',1);const coins=80+20*L;addCoins(coins);const pk=L%5===0?'prem':'mix';G.packs.push(pk);G.boss++;G.stats.bestBoss=Math.max(G.stats.bestBoss,L);SFX.win();
     B.log=`🏆 You win! +${fmt(coins)} coins and a ${packById(pk).name}.`}
@@ -504,6 +525,10 @@ function vBattle(){if(B&&!B.closed){const me=B.me[B.a],bo=B.bot[B.b],nk=me.c.ei+
    <div style="margin-top:14px" class="muted">Switch (uses your turn):</div><div class="bench" style="margin-top:6px">${B.me.map((f,i)=>`<div class="${f.hp<=0?'ko':''}" data-a="sw:${i}" title="${esc(f.c.name)} ${f.hp}/${f.max}" style="${i===B.a?'outline:2px solid var(--acc);border-radius:8px':''}">${cardHTML(f.c,0,{mini:1})}</div>`).join('')}</div>`}</div>`}
   const mine=CRL.filter(c=>ownsCreature(c.key)).sort((a,b)=>b.dmg*b.hp-a.dmg*a.hp);
   return `<div class="panel" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><div><h2 style="font-size:18px">Battle ${G.boss}${G.boss%5===0?' · Boss':''}</h2><div class="muted">Build a team of up to 6. Hitting a weakness does double damage. Evolve mid-battle if you own the next form. Wins give coins and a pack; every 5th battle is a boss with a Premium Pack.</div></div><button class="btn" data-a="fight" ${G.team.length?'':'disabled'}>Fight</button></div></div>
+   ${(()=>{const foe=botTeam(G.boss),boss=G.boss%5===0,weak=[...new Set(foe.map(f=>EL[f.c.ei][4]))];
+     return `<div class="panel foe" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><h3 style="font-size:15px">Next up${boss?' · <span style="color:var(--r5)">Boss</span>':''}</h3><span class="muted">${foe.length} creature${foe.length>1?'s':''} · strength ×${(1+.07*(G.boss-1)).toFixed(2)}</span></div>
+     <div class="bench" style="margin-top:10px">${foe.map((f,i)=>`<div title="${esc(f.c.name)} · ${f.max} HP · weak to ${EL[f.c.ei][4]}" style="${boss&&i===foe.length-1?'outline:2px solid var(--r5);border-radius:8px':''}">${cardHTML(f.c,0,{mini:1})}</div>`).join('')}</div>
+     <div class="muted" style="margin-top:10px">Their weaknesses: <b>${weak.join(', ')}</b>. Bring those elements for double damage.</div></div>`})()}
    <div class="row" style="justify-content:space-between"><h3 style="font-size:15px">Your team (${G.team.length}/6)</h3><button class="btn ghost sm" data-a="auto">Auto-pick strongest</button></div>
    <div class="team">${G.team.map(k=>cardHTML(CR[k],0,{attr:`data-a="tdel:${k}"`})).join('')||'<span class="muted">Tap cards below to add them.</span>'}</div>
    <h3 style="font-size:15px;margin:16px 0 10px">Your creatures (${mine.length})</h3><div class="grid">${mine.slice(0,90).map(c=>cardHTML(c,0,{mini:1,attr:`data-a="tadd:${c.key}" style="${G.team.includes(c.key)?'opacity:.4':''}"`})).join('')||'<p class="muted">Open some packs to get creatures.</p>'}</div>`}
