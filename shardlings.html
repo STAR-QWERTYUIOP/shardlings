@@ -113,10 +113,13 @@ body.calm #pipRing.on,body.calm .pip{animation:none}
 @keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-4deg) scale(1.02)}40%{transform:rotate(4deg)}60%{transform:rotate(-3deg) scale(1.04)}80%{transform:rotate(2deg)}}
 .rpack.tear .flap{animation:tear .6s var(--ease) forwards}.rpack.tear{animation:drop .7s .35s var(--ease) forwards}
 @keyframes tear{to{transform:translate(120px,-160px) rotate(35deg);opacity:0}}
+.newtag.stamp{animation:stamp .45s cubic-bezier(.2,1.6,.4,1)}@keyframes stamp{0%{transform:translateX(-50%) rotateY(180deg) scale(2.6) rotate(-12deg);opacity:0}100%{transform:translateX(-50%) rotateY(180deg)}}
+#reveal.glitch{animation:glitch .5s steps(2)}@keyframes glitch{0%{filter:hue-rotate(0) contrast(1.4);transform:translateX(6px)}25%{transform:translateX(-8px) skewX(4deg)}50%{filter:hue-rotate(180deg) saturate(3);transform:translateX(4px)}75%{transform:translateX(-3px)}100%{filter:none;transform:none}}
+.flip.up.r5 .card{animation:aura 2s linear infinite}@keyframes aura{to{filter:hue-rotate(360deg)}}
 @keyframes drop{to{transform:translateY(80vh) rotate(8deg);opacity:0}}
 .rcards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;perspective:1200px}
 .flip{--w:170px;width:var(--w);aspect-ratio:5/7;position:relative;transform-style:preserve-3d;transition:transform .6s var(--ease);cursor:pointer;animation:deal .5s var(--ease) backwards}
-@keyframes deal{from{transform:translateY(60px) scale(.8);opacity:0}}
+@keyframes deal{from{translate:0 60px;scale:.8;opacity:0}}
 .flip.up{transform:rotateY(180deg)}
 .flip.slow{transition-duration:1.3s}
 .flip>*{position:absolute;inset:0;backface-visibility:hidden}
@@ -176,6 +179,11 @@ body.calm #pipRing.on,body.calm .pip{animation:none}
 .fighter.lunge .card{animation:lunge .45s var(--ease)}
 @keyframes lunge{40%{transform:translateX(var(--lx,40px)) scale(1.05)}}
 .hpbar{width:190px;height:12px;border-radius:9px;background:var(--ink3);overflow:hidden}.hpbar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#5ed68a,#3de0c8);transition:width .5s var(--ease)}
+.hpbar{position:relative}.hpbar s{position:absolute;left:0;top:0;height:100%;border-radius:9px;background:#fff6;transition:width .55s .3s ease-in}.hpbar i{position:relative}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:80}.fxflash{position:fixed;inset:0;pointer-events:none;z-index:79;animation:fxf .4s ease-out forwards;mix-blend-mode:screen}@keyframes fxf{to{opacity:0}}
+.fighter .card.shatter{animation:shat .5s ease-in forwards}@keyframes shat{to{transform:scale(.6) rotate(8deg);opacity:0;filter:brightness(3)}}
+.fighter .card.evolving{animation:evo .9s ease-out}@keyframes evo{0%{filter:brightness(4) saturate(0)}60%{transform:scale(1.12);filter:brightness(2)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.fighter .card.shatter,.fighter .card.evolving{animation:none}}
 .hpbar i.lo{background:linear-gradient(90deg,#ff5f6d,#ffad3d)}
 .bench{display:flex;gap:6px}.bench .card{--w:54px;font-size:0;cursor:pointer;padding:3px}.bench .card .in>*:not(.art){display:none}.bench .card .art{flex:1}.bench .ko{opacity:.25}
 .blog{min-height:44px;text-align:center;font-weight:700}
@@ -473,15 +481,15 @@ function openPack(pid,src){const p=packById(pid);if(src==='buy'){if(G.coins<p.co
   save();hud();reveal(p,res)}
 function reveal(p,res){const R=$('reveal');R.innerHTML=`<div class="muted" id="rHint">Tap the pack to open it</div><div class="rpack shake" id="rPack" style="--a:${p.a};--b:${p.b}"><div class="flap"></div><div class="emb">${p.emb}</div><div class="lbl">${p.name}</div></div>`;R.classList.add('on');
   const top=Math.max(...res.map(r=>r.c.rar));
-  const open=()=>{const pk=$('rPack');if(!pk||pk.classList.contains('tear'))return;pk.classList.remove('shake');pk.classList.add('tear');SFX.tear();
+  const open=()=>{const pk=$('rPack');if(!pk||pk.classList.contains('tear'))return;pk.classList.remove('shake');pk.classList.add('tear');SFX.tear();packFX(pk,top,p);
     // the pack lands as one face-down pile, rarest at the bottom: tap to flip the top card, tap again to slide it away
     setTimeout(()=>{const ord=res.map((r,i)=>i).sort((x,y)=>res[x].c.rar-res[y].c.rar||res[x].v-res[y].v),n=ord.length;
-      const face=(r,i,up)=>`<div class="flip ${up?'up':r.c.rar>=3||r.v>=2?'tease':''}" data-i="${i}" style="--glow:${r.v===3?'#ffcf5a':RCOL[r.c.rar]}"><div class="back">✦</div>${cardHTML(r.c,r.v)}${r.isNew?'<div class="newtag">NEW</div>':''}<div class="rlabel" style="color:${RCOL[r.c.rar]}">${RAR[r.c.rar]}${r.v?' · '+VAR[r.v]:''}</div></div>`;
+      const face=(r,i,up)=>`<div class="flip r${r.c.rar} ${up?'up':r.c.rar>=3||r.v>=2?'tease':''}" data-i="${i}" style="--glow:${r.v===3?'#ffcf5a':RCOL[r.c.rar]}"><div class="back">✦</div>${cardHTML(r.c,r.v)}${r.isNew?'<div class="newtag">NEW</div>':''}<div class="rlabel" style="color:${RCOL[r.c.rar]}">${RAR[r.c.rar]}${r.v?' · '+VAR[r.v]:''}</div></div>`;
       R.innerHTML=`<div class="muted" id="rHint">Tap the pile to flip the top card</div><div class="rstack" id="rStack" role="button" tabindex="0" aria-label="Card pile">${ord.map((i,k)=>`<div class="slot" style="--k:${k};z-index:${n-k};animation-delay:${k*.07}s">${face(res[i],i)}</div>`).join('')}</div><div class="muted rcount" id="rCount">1 / ${n}</div><div class="row"><button class="btn ghost" id="rAll">Reveal all</button></div>`;
       const slots=[...R.querySelectorAll('.rstack .slot')];let cur=0,busy=false;
       const restack=()=>slots.forEach((el,k)=>{if(k>=cur)el.style.setProperty('--k',k-cur)});
       const flip=el=>{const r=res[+el.dataset.i];if(r.c.rar>=4)el.classList.add('slow');el.classList.add('up');el.classList.remove('tease');SFX.flip(r.c.rar);
-        if(r.c.rar>=3||r.v>=2)setTimeout(()=>burst(el,r.v===3?'#ffcf5a':RCOL[r.c.rar],r.c.rar>=4?40:20),r.c.rar>=4?700:250)};
+        revealFX(el,r)};
       const done=()=>{removeEventListener('keydown',key,true);R.classList.remove('on');R.innerHTML='';render()};
       const summary=()=>{R.innerHTML=`<div class="muted">You got</div><div class="rcards sum">${ord.map(i=>face(res[i],i,true)).join('')}</div><div class="row"><button class="btn" id="rDone">Done</button></div>`;$('rDone').onclick=done;$('rDone').focus()};
       const step=()=>{if(busy||cur>=n)return;const sl=slots[cur],f=sl.firstElementChild;
@@ -494,7 +502,74 @@ function reveal(p,res){const R=$('reveal');R.innerHTML=`<div class="muted" id="r
       $('rStack').onclick=step;
       $('rAll').onclick=()=>{slots.slice(cur).forEach(sl=>{const f=sl.firstElementChild;if(!f.classList.contains('up'))SFX.flip(res[+f.dataset.i].c.rar)});summary()};
       $('rStack').focus()},G.settings.calm?50:900)};
-  $('rPack').onclick=open;setTimeout(open,G.settings.calm?200:1600)}
+  $('rPack').onclick=open;if(!FX.calm())$('reveal').onpointermove=e=>{const pk=$('rPack');if(pk&&!pk.classList.contains('tear'))pk.style.translate=`${(e.clientX/innerWidth-.5)*24}px ${(e.clientY/innerHeight-.5)*16}px`};setTimeout(open,G.settings.calm?200:1600)}
+// ================= effects: one canvas over everything (particles, rings, beams, bolts, light rays, pop-up numbers) =================
+const FX=(()=>{let cv,cx,P=[],raf=0,dpr=1;const calm=()=>G.settings.calm||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lite=matchMedia('(pointer:coarse)').matches,CAP=lite?260:520;
+  function mount(){if(cv)return;cv=document.createElement('canvas');cv.id='fx';cv.setAttribute('aria-hidden','true');document.body.appendChild(cv);cx=cv.getContext('2d');const fit=()=>{dpr=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;cx.setTransform(dpr,0,0,dpr,0,0)};fit();addEventListener('resize',fit)}
+  function add(p){mount();if(P.length>=CAP)P.shift();p.t=0;P.push(p);if(!raf){last=performance.now();raf=requestAnimationFrame(loop)}return p}
+  let last=0;
+  function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;cx.clearRect(0,0,innerWidth,innerHeight);
+    for(let i=P.length-1;i>=0;i--){const p=P[i];p.t+=dt;if(p.t>=p.life){P.splice(i,1);continue}const k=p.t/p.life;
+      if(p.upd)p.upd(p,dt,k);else{p.vy+=(p.g||0)*dt;p.vx*=p.drag||1;p.vy*=p.drag||1;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot=(p.rot||0)+(p.vr||0)*dt}
+      if(!isFinite(p.x)||!isFinite(p.y)){P.splice(i,1);continue}cx.save();try{cx.globalAlpha=p.a!=null?p.a*(1-k*(p.fade??1)):1-k*(p.fade??1);cx.globalCompositeOperation=p.add?'lighter':'source-over';draw(p,k)}catch(e){P.splice(i,1)}cx.restore()}
+    raf=P.length?requestAnimationFrame(loop):0;if(!raf)cx.clearRect(0,0,innerWidth,innerHeight)}
+  function draw(p,k){const c=cx;c.fillStyle=c.strokeStyle=p.col;
+    switch(p.k){
+      case 'dot':c.beginPath();c.arc(p.x,p.y,p.r*(p.shrink?1-k:1),0,6.283);c.fill();break;
+      case 'glow':{const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);g.addColorStop(0,p.col);g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(p.x-p.r,p.y-p.r,p.r*2,p.r*2);break}
+      case 'spark':c.lineWidth=p.w||2;c.lineCap='round';c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-p.vx*.04,p.y-p.vy*.04);c.stroke();break;
+      case 'rect':c.translate(p.x,p.y);c.rotate(p.rot||0);c.fillRect(-p.r,-p.r*.45,p.r*2,p.r*.9);break;
+      case 'shard':c.translate(p.x,p.y);c.rotate(p.rot||Math.atan2(p.vy,p.vx));c.beginPath();c.moveTo(p.r*1.6,0);c.lineTo(0,p.r*.45);c.lineTo(-p.r*.8,0);c.lineTo(0,-p.r*.45);c.closePath();c.fill();break;
+      case 'ring':c.lineWidth=(p.w||6)*(1-k);c.beginPath();c.arc(p.x,p.y,p.r0+(p.r1-p.r0)*(1-Math.pow(1-k,3)),0,6.283);c.stroke();break;
+      case 'star':c.translate(p.x,p.y);c.rotate(p.rot||0);c.beginPath();for(let i=0;i<10;i++){const r=i%2?p.r*.42:p.r,a=i*.628;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}c.closePath();c.fill();break;
+      case 'bolt':c.lineWidth=p.w;c.lineJoin='round';c.shadowColor=p.col;c.shadowBlur=18;c.beginPath();p.pts.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.stroke();c.strokeStyle='#fff';c.lineWidth=p.w*.35;c.stroke();break;
+      case 'beam':{c.lineCap='round';c.shadowColor=p.col;c.shadowBlur=30;c.lineWidth=p.w*(1-k*.6);c.beginPath();c.moveTo(p.x1,p.y1);c.lineTo(p.x2,p.y2);c.stroke();c.strokeStyle='#fff';c.lineWidth=p.w*.3*(1-k);c.stroke();break}
+      case 'rays':{c.translate(p.x,p.y);c.rotate(p.t*.6);const n=14;for(let i=0;i<n;i++){c.rotate(6.283/n);const g=c.createLinearGradient(0,0,p.r,0);g.addColorStop(0,p.col);g.addColorStop(1,'transparent');c.fillStyle=g;c.beginPath();c.moveTo(0,0);c.lineTo(p.r,-p.r*.09);c.lineTo(p.r,p.r*.09);c.fill()}break}
+      case 'path':c.lineWidth=p.w;c.lineCap='round';c.shadowColor=p.col;c.shadowBlur=12;c.beginPath();const m=Math.max(2,Math.floor(p.pts.length*Math.min(1,k*2.2)));for(let i=0;i<m;i++){const q=p.pts[i];i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])}c.stroke();break;
+      case 'text':{const sc=k<.15?.4+k/.15*.75:1.15-Math.min(.15,(k-.15)*.6);c.translate(p.x,p.y-k*p.rise);c.scale(sc,sc);c.font=`900 ${p.size}px Unbounded,system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=p.size*.16;c.strokeStyle='rgba(8,8,20,.85)';c.strokeText(p.str,0,0);c.fillStyle=p.col;c.fillText(p.str,0,0);break}
+      case 'veil':c.fillStyle=p.col;c.globalAlpha=(p.a||.6)*Math.sin(Math.PI*k);c.fillRect(0,0,innerWidth,innerHeight);break}}
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  const ctr=el=>{const b=el.getBoundingClientRect();return[b.left+b.width/2,b.top+b.height/2,b]};
+  const api={calm,rnd,ctr,add,
+    burst(x,y,o={}){const n=Math.round((o.n||24)*(lite?.6:1));for(let i=0;i<n;i++){const a=o.ang!=null?o.ang+rnd(-(o.spread||.6),o.spread||.6):rnd(0,6.283),v=rnd(o.v0||120,o.v1||420);
+      add({k:o.k||'dot',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(o.up||0),g:o.g??300,drag:o.drag??.97,r:rnd(o.r0||2,o.r1||5),col:Array.isArray(o.col)?o.col[i%o.col.length]:o.col,life:rnd(o.l0||.5,o.l1||1.1),add:o.add,shrink:o.shrink??1,vr:rnd(-8,8),rot:rnd(0,6)})}},
+    ring(x,y,col,r1=160,o={}){add({k:'ring',x,y,col,r0:o.r0||10,r1,w:o.w||8,life:o.life||.55,add:1,fade:1})},
+    glow(x,y,col,r=120,life=.5){add({k:'glow',x,y,col,r,life,add:1})},
+    text(x,y,str,col='#fff',size=40,life=1.1,rise=70){add({k:'text',x,y,str,col,size,life,rise,fade:.6})},
+    rays(x,y,col,r=420,life=1.6){add({k:'rays',x,y,col,r,life,add:1,a:.55})},
+    veil(col='#000',life=.8,a=.6){add({k:'veil',col,life,a,fade:0})},
+    bolt(x1,y1,x2,y2,col,w=6,life=.18){const pts=[[x1,y1]],n=10;for(let i=1;i<n;i++){const t=i/n;pts.push([x1+(x2-x1)*t+rnd(-26,26),y1+(y2-y1)*t+rnd(-26,26)])}pts.push([x2,y2]);add({k:'bolt',pts,col,w,life,add:1,fade:.4,x:0,y:0})},
+    beam(x1,y1,x2,y2,col,w=18,life=.35){add({k:'beam',x1,y1,x2,y2,col,w,life,add:1,x:0,y:0})},
+    flash(col='#fff',a=.5){const d=document.createElement('div');d.className='fxflash';d.style.background=col;d.style.opacity=a;document.body.appendChild(d);setTimeout(()=>d.remove(),420)},
+    shake(el,amt=10,ms=380){if(!el||!el.animate||calm())return;const f=[];for(let i=0;i<8;i++){const q=amt*(1-i/8);f.push({transform:`translate(${rnd(-q,q)}px,${rnd(-q,q)}px)`})}f.push({transform:'none'});el.animate(f,{duration:ms,easing:'ease-out'})},
+    // something that flies from a to b; resolves when it lands
+    fly(x1,y1,x2,y2,o={}){return new Promise(res=>{const dur=o.dur||.32,arc=o.arc||0;add({k:o.k||'glow',x:x1,y:y1,col:o.col,r:o.r||26,life:dur,add:1,fade:0,rot:0,
+      upd(p,dt,k){const e=k*k*(3-2*k);p.x=x1+(x2-x1)*e;p.y=y1+(y2-y1)*e-Math.sin(Math.PI*e)*arc;p.rot+=dt*10;if(o.trail&&Math.random()<(lite?.6:1))o.trail(p.x,p.y)}});setTimeout(res,dur*1000)})}};
+  return api})();
+// ================= pack opening effects =================
+function packFX(pk,top,p){if(FX.calm())return;const [x,y,b]=FX.ctr(pk),col=RCOL[top];
+  FX.glow(x,y,col,260,.6);FX.ring(x,y,col,300,{w:12,life:.7});FX.rays(x,y,col,Math.max(innerWidth,innerHeight)*.6,1.2);
+  FX.burst(x,b.top+b.height*.2,{n:40,k:'rect',col:[p.a,p.b,'#fff'],v0:200,v1:620,g:700,r0:4,r1:9,l0:.8,l1:1.4,shrink:0});
+  FX.burst(x,y,{n:30,k:'spark',col:[col,'#fff'],add:1,v0:300,v1:800,g:0,l0:.3,l1:.6});
+  if(top>=4){FX.flash(col,.5);FX.shake(document.getElementById('reveal'),14,500)}}
+function revealFX(el,r){const rar=r.c.rar,col=r.v===3?'#ffcf5a':RCOL[rar],[x,y,b]=FX.ctr(el),R=document.getElementById('reveal');
+  if(r.isNew)setTimeout(()=>{const n=el.querySelector('.newtag');n&&n.classList.add('stamp')},rar>=4?1100:500);
+  if(FX.calm())return;
+  const at=rar>=4?700:rar>=3?320:220;
+  if(rar===5){FX.veil('#000',2,.7);setTimeout(()=>{R&&R.classList.add('glitch');setTimeout(()=>R&&R.classList.remove('glitch'),500)},200)}
+  else if(rar===4){FX.veil('#05040f',1.6,.6);FX.beam(x,-40,x,y,col,60,.9)}
+  else if(rar===3){for(let i=0;i<3;i++)setTimeout(()=>FX.bolt(x+FX.rnd(-200,200),y-260,x,y,col,4),i*120)}
+  setTimeout(()=>{
+    FX.burst(x,y,{n:[10,16,26,40,60,80][rar],col:[col,'#fff'],k:rar>=2?'star':'dot',add:1,v0:100,v1:200+rar*90,g:rar>=4?60:200,l0:.6,l1:1.3});
+    FX.ring(x,y,col,120+rar*45,{w:6+rar*2});if(rar>=2)FX.glow(x,y,col,140+rar*30,.6);
+    if(rar>=3)FX.rays(x,y,col,240+rar*60,1.4+rar*.2);
+    if(rar>=4){FX.flash(col,.45);FX.shake(R,10+rar*2,500);for(let i=0;i<40;i++)setTimeout(()=>FX.add({k:i%3?'star':'dot',x:FX.rnd(0,innerWidth),y:-10,vx:FX.rnd(-40,40),vy:FX.rnd(120,260),g:80,r:FX.rnd(3,7),col:i%2?col:'#ffd166',life:2.4,add:1,vr:FX.rnd(-6,6),rot:0,fade:.4}),i*30)}
+    if(rar===5)FX.text(innerWidth/2,Math.max(70,b.top-40),'SECRET','#fff',Math.min(64,innerWidth/8),1.8,10);
+    else if(rar===4)FX.text(innerWidth/2,Math.max(70,b.top-40),'LEGENDARY!',col,Math.min(56,innerWidth/10),1.6,10);
+    if(r.v===3)for(let i=0;i<24;i++)setTimeout(()=>FX.add({k:'dot',x:x+FX.rnd(-b.width/2,b.width/2),y:b.bottom-10,vx:0,vy:FX.rnd(30,90),g:300,r:FX.rnd(2,4),col:'#ffcf5a',life:1,add:1}),i*40);
+    if(r.v===1)for(let i=0;i<14;i++)setTimeout(()=>FX.add({k:'star',x:x+FX.rnd(-b.width/2,b.width/2),y:y+FX.rnd(-b.height/2,b.height/2),vx:0,vy:0,r:FX.rnd(4,9),col:'#fff',life:.6,add:1,rot:0}),i*60)
+  },at)}
 function burst(el,col,n){if(G.settings.calm)return;const b=el.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2;for(let i=0;i<n;i++){const d=document.createElement('div');d.className='burst';const a=Math.random()*6.283,r=80+Math.random()*160;d.style.cssText=`left:${cx}px;top:${cy}px;background:${col};--dx:${Math.cos(a)*r}px;--dy:${Math.sin(a)*r}px`;document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}}
 // ================= daily / quests =================
 const QPOOL=[['sell','Sell 10 cards',10],['win','Win 3 battles',3],['holo','Pull a Holo',1],['open','Open 5 packs',5],['rare','Pull 3 Rare or better cards',3],['craft','Craft a card',1],['battle','Fight 5 battles',5],['new','Add 10 new cards to your book',10]];
@@ -536,19 +611,63 @@ function bestTeam(){const own=CRL.filter(c=>ownsCreature(c.key)),foe=botTeam(G.b
   return (real(strong)>real(team)?strong:team).map(c=>c.key)}
 function dmgOf(att,def){return Math.round(att.c.dmg*att.mult*(isWeak(att,def)?2:1)*(.9+Math.random()*.2))}
 function strike(side){const me=side==='me',att=me?B.me[B.a]:B.bot[B.b],def=me?B.bot[B.b]:B.me[B.a],d=dmgOf(att,def);def.hp=Math.max(0,def.hp-d);
-  B.log=`${esc(att.c.name)} used ${esc(att.c.move)}: ${d} damage${isWeak(att,def)?' · <b style="color:var(--gold)">super effective!</b>':''}`;SFX.hit();B.anim={[me?'me':'bot']:'lunge',[me?'bot':'me']:'hit'}}
+  B.log=`${esc(att.c.name)} used ${esc(att.c.move)}: ${d} damage${isWeak(att,def)?' · <b style="color:var(--gold)">super effective!</b>':''}`;SFX.hit();B.anim={[me?'bot':'me']:'hit'};def.ghost=def.hp+d;return{d,weak:isWeak(att,def),ko:def.hp<=0,att}}
+// ================= battle effects: every element attacks in its own way, bigger for stronger moves =================
+const ELFX={Ember:'orb',Tide:'wave',Moss:'vines',Volt:'bolt',Frost:'shards',Stone:'rocks',Gale:'spiral',Shade:'shadow',Glow:'beam',Toxin:'bubbles',Metal:'slash',Dream:'stars'};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const fEl=side=>document.querySelector('.arena .fighter.'+side);
+const cardEl=side=>{const f=fEl(side);return f&&f.querySelector('.card')};
+async function attackFX(att,side){ // windup and travel: resolves when the attack lands
+  const a=cardEl(side),t=cardEl(side==='me'?'bot':'me');if(!a||!t||FX.calm())return;
+  const e=EL[att.c.ei],col=e[1],lt=e[3],tier=att.c.s,big=1+tier*.45,[ax,ay]=FX.ctr(a),[tx,ty,tb]=FX.ctr(t),kind=ELFX[e[0]]||'orb',dir=Math.sign(tx-ax)||1;
+  // windup: crouch, glow, a charge ring
+  a.animate&&a.animate([{transform:'none'},{transform:`translateX(${-dir*14}px) scale(.96)`,filter:`drop-shadow(0 0 22px ${col})`},{transform:`translateX(${dir*26}px) scale(1.05)`}],{duration:380,easing:'cubic-bezier(.3,0,.2,1)'});
+  FX.ring(ax,ay,col,90*big,{r0:140*big,life:.32});FX.glow(ax,ay,col,110*big,.4);await wait(240);
+  const tr=(k,o={})=>(x,y)=>FX.burst(x,y,Object.assign({n:2,col:[col,lt],v0:10,v1:60,g:0,l0:.25,l1:.5,add:1,k},o));
+  switch(kind){
+    case 'orb':await FX.fly(ax,ay,tx,ty,{col,r:30*big,arc:40,trail:tr('dot',{g:-120,r0:3,r1:7})});break;
+    case 'stars':await FX.fly(ax,ay,tx,ty,{k:'star',col:lt,r:16*big,arc:90,trail:tr('star',{r0:3,r1:6})});break;
+    case 'wave':{const n=18*big|0;for(let i=0;i<n;i++)setTimeout(()=>FX.fly(ax,ay+FX.rnd(-40,40),tx+FX.rnd(-30,30),ty+FX.rnd(-40,40),{k:'dot',col:i%2?col:lt,r:FX.rnd(5,10),arc:FX.rnd(80,160),dur:.38}),i*14);await wait(420);break}
+    case 'vines':{const pts=[];for(let i=0;i<=24;i++){const k=i/24;pts.push([ax+(tx-ax)*k,ay+90-Math.sin(k*Math.PI)*60+Math.sin(k*18)*12+(ty-ay)*k*k])}FX.add({k:'path',pts,col,w:7*big,life:.6,fade:.5,x:0,y:0});await wait(330);break}
+    case 'bolt':for(let i=0;i<2+tier;i++){FX.bolt(ax,ay-30,tx,ty,col,5+tier*2);await wait(70)}FX.flash('#fffbe0',.25);break;
+    case 'shards':{const n=5+tier*2;for(let i=0;i<n;i++){const off=(i-(n-1)/2)*18;setTimeout(()=>FX.fly(ax,ay+off,tx,ty+off*.4,{k:'shard',col:i%2?lt:col,r:12*big,dur:.26}),i*25)}await wait(300);break}
+    case 'rocks':{const n=3+tier*2;for(let i=0;i<n;i++)setTimeout(()=>FX.fly(tx+FX.rnd(-60,60),ty-innerHeight*.5,tx+FX.rnd(-40,40),ty+FX.rnd(-20,30),{k:'rect',col:i%2?col:e[2],r:FX.rnd(10,18)*big,dur:.3}),i*40);await wait(300+n*40);break}
+    case 'spiral':await FX.fly(ax,ay,tx,ty,{col:lt,r:18,dur:.42,trail:(x,y)=>{for(let j=0;j<2;j++){const a=performance.now()/60+j*3.14;FX.add({k:'spark',x:x+Math.cos(a)*30*big,y:y+Math.sin(a)*30*big,vx:-Math.sin(a)*160,vy:Math.cos(a)*160,col:j?col:lt,life:.35,w:3,add:1})}}});break;
+    case 'shadow':FX.veil('#0b0618',.9,.55);await wait(160);FX.add({k:'path',pts:Array.from({length:20},(_,i)=>{const k=i/19;return[ax+(tx-ax)*k,ay+(ty-ay)*k+Math.sin(k*12)*26]}),col,w:10*big,life:.5,fade:.3,x:0,y:0});await wait(260);break;
+    case 'beam':FX.beam(ax,ay,tx,ty,lt,14*big,.45);FX.beam(ax,ay,tx,ty,col,28*big,.3);await wait(200);break;
+    case 'bubbles':{const n=8+tier*4;for(let i=0;i<n;i++)setTimeout(()=>FX.fly(ax,ay,tx+FX.rnd(-50,50),ty+FX.rnd(-50,50),{k:'dot',col:i%2?col:lt,r:FX.rnd(5,11),arc:FX.rnd(30,120),dur:.5}),i*28);await wait(520);break}
+    case 'slash':await wait(120);break}
+}
+function impactFX(att,side,d,weak,ko){ // the hit lands: burst, shake, number, maybe a knockout
+  const t=cardEl(side==='me'?'bot':'me');if(!t)return;const [tx,ty,tb]=FX.ctr(t),e=EL[att.c.ei],col=e[1],lt=e[3],tier=att.c.s,big=1+tier*.45,kind=ELFX[e[0]];
+  FX.text(tx+FX.rnd(-20,20),ty-tb.height*.25,'-'+d,weak?'#ffd166':'#fff',weak?64:44,1.1,90);
+  if(FX.calm())return;
+  if(kind==='slash'){for(let i=0;i<2+tier;i++){const o=FX.rnd(-40,40);FX.beam(tx-90,ty-70+o,tx+90,ty+70+o,'#fff',6,.25)}}
+  const pk={Ember:'dot',Frost:'shard',Stone:'rect',Metal:'spark',Volt:'spark',Dream:'star',Glow:'star',Moss:'shard'}[e[0]]||'dot';
+  FX.burst(tx,ty,{n:26*big,col:[col,lt,'#fff'],k:pk,add:1,v0:140,v1:460*big,g:pk==='rect'?900:260});
+  FX.ring(tx,ty,col,150*big);FX.glow(tx,ty,lt,160*big,.35);
+  FX.shake(t,10+tier*6);if(tier===2||weak)FX.shake(document.querySelector('.arena'),6+tier*4,420);
+  if(weak){FX.flash(col,.28);FX.text(innerWidth/2,Math.max(90,tb.top-30),'SUPER EFFECTIVE!','#ffd166',Math.min(54,innerWidth/14),1.3,30)}
+  if(ko){setTimeout(()=>{const c=cardEl(side==='me'?'bot':'me');if(!c)return;const [x,y,b]=FX.ctr(c);c.classList.add('shatter');
+    for(let i=0;i<22;i++)FX.add({k:'shard',x:x+FX.rnd(-b.width/2,b.width/2),y:y+FX.rnd(-b.height/2,b.height/2),vx:FX.rnd(-200,200),vy:FX.rnd(-260,40),g:900,r:FX.rnd(8,16),col:i%3?col:'#fff',life:1.2,vr:FX.rnd(-10,10),rot:FX.rnd(0,6)});FX.text(x,y,'K.O.','#ff6b8a',58,1.2,40)},180)}
+}
+function evolveFX(side){const c=cardEl(side);if(!c||FX.calm())return;const [x,y]=FX.ctr(c),me=B.me[B.a],e=EL[me.c.ei];
+  c.classList.add('evolving');FX.flash('#fff',.55);for(let i=0;i<3;i++)setTimeout(()=>FX.ring(x,y,i%2?e[3]:e[1],260,{w:10,life:.7}),i*150);FX.rays(x,y,e[3],380,1.4);
+  setTimeout(()=>FX.burst(x,y,{n:46,col:[e[1],e[3],'#fff'],k:'star',add:1,v0:160,v1:520,g:120}),350)}
 function nextAlive(t,cur){for(let i=0;i<t.length;i++)if(t[i].hp>0)return i;return -1}
-function act(kind,arg){if(!B||B.busy||B.over)return;const me=B.me[B.a];
-  if(kind==='atk')strike('me');
+async function hitTurn(side){const att=side==='me'?B.me[B.a]:B.bot[B.b];await attackFX(att,side);if(!B)return;const r=strike(side);render();impactFX(att,side,r.d,r.weak,r.ko);
+  setTimeout(()=>{document.querySelectorAll('.hpbar s').forEach(x=>x.style.width=x.dataset.to)},60);await wait(r.ko?900:FX.calm()?350:560)}
+async function act(kind,arg){if(!B||B.busy||B.over)return;const me=B.me[B.a];
+  if(kind==='atk'){B.busy=true;render();await hitTurn('me');if(!B)return}
   else if(kind==='sw'){if(B.me[arg].hp<=0||arg===B.a)return;B.a=arg;B.log='Go, '+esc(B.me[arg].c.name)+'!'}
   else if(kind==='evo'){const nk=me.c.ei+'-'+me.c.bi+'-'+(me.c.s+1);if(!CR[nk]||!ownsCreature(nk))return;const ratio=me.hp/me.max;me.c=CR[nk];me.max=Math.round(me.c.hp*me.mult);me.hp=Math.max(1,Math.round(me.max*ratio));B.log=`✨ Evolved into ${esc(me.c.name)}!`;SFX.flip(3)}
-  B.busy=true;render();
-  setTimeout(()=>{if(!B)return;B.anim=null;
-    if(B.bot[B.b].hp<=0){const n=nextAlive(B.bot);if(n<0)return endBattle(true);B.b=n;B.log+=` · Foe sends out ${esc(B.bot[n].c.name)}`}
-    else{const bot=B.bot[B.b];const bi=B.bot.findIndex((f,i)=>f.hp>0&&i!==B.b&&!isWeak(B.me[B.a],f));
-      if(isWeak(B.me[B.a],bot)&&bi>=0&&Math.random()<.35){B.b=bi;B.log='Foe switched to '+esc(B.bot[bi].c.name)}else strike('bot');}
-    render();
-    setTimeout(()=>{if(!B)return;B.anim=null;if(B.me[B.a].hp<=0){const n=nextAlive(B.me);if(n<0)return endBattle(false);B.a=n;B.log+=` · ${esc(B.me[n].c.name)} steps in`}B.busy=false;render()},650)},700)}
+  B.busy=true;render();if(kind==='evo'){evolveFX('me');await wait(FX.calm()?300:900)}else if(kind==='sw')await wait(450);if(!B)return;B.anim=null;
+  if(B.bot[B.b].hp<=0){const n=nextAlive(B.bot);if(n<0)return endBattle(true);B.b=n;B.log+=` · Foe sends out ${esc(B.bot[n].c.name)}`;render();enterFX('bot');await wait(500)}
+  else{const bot=B.bot[B.b];const bi=B.bot.findIndex((f,i)=>f.hp>0&&i!==B.b&&!isWeak(B.me[B.a],f));
+    if(isWeak(B.me[B.a],bot)&&bi>=0&&Math.random()<.35){B.b=bi;B.log='Foe switched to '+esc(B.bot[bi].c.name);render();enterFX('bot');await wait(500)}else await hitTurn('bot')}
+  if(!B)return;B.anim=null;if(B.me[B.a].hp<=0){const n=nextAlive(B.me);if(n<0)return endBattle(false);B.a=n;B.log+=` · ${esc(B.me[n].c.name)} steps in`;render();enterFX('me')}
+  B.busy=false;render()}
+function enterFX(side){const c=cardEl(side);if(!c||FX.calm())return;c.animate([{transform:`translateX(${side==='me'?-80:80}px) scale(.85)`,opacity:0},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.2,1.3,.4,1)'});const [x,y,b]=FX.ctr(c);FX.burst(x,b.bottom,{n:16,col:'#c9c2b0',v0:60,v1:200,ang:-1.57,spread:1.4,g:200,r0:4,r1:9})}
 function endBattle(win){B.over=true;B.busy=false;const L=B.L;
   if(B.friend){if(win){G.stats.friendWins=(G.stats.friendWins||0)+1;SFX.win();B.log="🏆 You beat your friend's team!"}else{SFX.lose();B.log="Your friend's team won this time."}save();hud();render();return}
   if(win){G.stats.wins++;quest('win',1);const coins=80+20*L;addCoins(coins);const pk=L%5===0?'prem':'mix';G.packs.push(pk);G.boss++;G.stats.bestBoss=Math.max(G.stats.bestBoss,L);SFX.win();
@@ -613,7 +732,7 @@ function vMarket(){const ids=Object.keys(G.cards).filter(id=>G.cards[id]>0);cons
      return `<div class="mrow"><img src="${art(c,v)}" alt=""><div><b>${esc(c.name)}</b>${hot.has(c.key)?'<span class="hot">HOT</span>':''}<div class="muted" style="font-size:12.5px"><span style="color:${RCOL[c.rar]}">${RAR[c.rar]}</span> · ${VAR[v]} · ${STG[c.s]} · ×${G.cards[id]}</div></div>${spark(id)}<div><b>🪙 ${sellPrice(id)}</b><div class="chg ${ch>=0?'up':'dn'}">${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(1)}%</div></div><button class="btn sm" data-a="sell:${id}" ${lock?'disabled title="Keeping your last copy"':''}>Sell</button></div>`}).join('')||'<p class="muted">No cards yet. Open a pack first.</p>'}
    ${ids.length>120?`<p class="muted">Showing the top 120.</p>`:''}`}
 function vBattle(){if(B&&!B.closed){const me=B.me[B.a],bo=B.bot[B.b],nk=me.c.ei+'-'+me.c.bi+'-'+(me.c.s+1),canEvo=CR[nk]&&ownsCreature(nk)&&me.hp>0;
-  const fz=(f,side)=>`<div class="fighter ${B.anim&&B.anim[side]||''}" style="--lx:${side==='me'?'40px':'-40px'}">${cardHTML(f.c,0)}<div class="hpbar"><i class="${f.hp/f.max<.3?'lo':''}" style="width:${f.hp/f.max*100}%"></i></div><b>${f.hp} / ${f.max}</b></div>`;
+  const fz=(f,side)=>`<div class="fighter ${side} ${B.anim&&B.anim[side]||''}" style="--lx:${side==='me'?'40px':'-40px'}">${cardHTML(f.c,0)}<div class="hpbar"><s data-to="${f.hp/f.max*100}%" style="width:${(f.ghost??f.hp)/f.max*100}%"></s><i class="${f.hp/f.max<.3?'lo':''}" style="width:${f.hp/f.max*100}%"></i></div><b>${f.hp} / ${f.max}</b></div>`;
   return `<div class="panel"><div class="row" style="justify-content:space-between"><b>Battle ${B.L}${B.L%5===0?' · <span style="color:var(--r5)">BOSS</span>':''}</b><div class="bench">${B.bot.map(f=>`<div class="${f.hp<=0?'ko':''}">${cardHTML(f.c,0,{mini:1})}</div>`).join('')}</div></div>
    <div class="arena">${fz(me,'me')}<div class="vs disp" style="font-size:28px;color:var(--dim)">VS</div>${fz(bo,'bot')}</div>
    <div class="blog">${B.log}</div>
