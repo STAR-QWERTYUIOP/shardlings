@@ -84,6 +84,27 @@ input[type=search],select{background:var(--ink2);border:1px solid var(--line);co
 /* reveal */
 #reveal{position:fixed;inset:0;z-index:40;background:radial-gradient(circle at 50% 40%,rgba(40,30,90,.92),rgba(5,6,14,.97));display:none;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px}
 #reveal.on{display:flex;animation:fade .35s var(--ease)}
+/* Pip: the hands-on first-run tutorial */
+#pipRing{position:fixed;z-index:60;border-radius:14px;pointer-events:none;box-shadow:0 0 0 3px #ffd166,0 0 0 9999px rgba(4,5,14,.62);transition:all .35s var(--ease);display:none}
+#pipRing.on{display:block;animation:pipPulse 1.4s ease-in-out infinite}
+@keyframes pipPulse{50%{box-shadow:0 0 0 6px #ffd166,0 0 0 9999px rgba(4,5,14,.62)}}
+#pipBox{position:fixed;z-index:61;left:50%;bottom:22px;transform:translateX(-50%);width:min(440px,calc(100vw - 24px));display:none;gap:14px;align-items:flex-start;background:#15122b;border:1px solid #3a3170;border-radius:18px;padding:16px 16px 14px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+#pipBox.on{display:flex;animation:fade .3s var(--ease)}
+#pipBox.top{bottom:auto;top:84px}
+.pip{flex:0 0 46px;width:46px;height:46px;position:relative;animation:pipBob 2.4s ease-in-out infinite}
+.pip:before{content:'';position:absolute;inset:6px;transform:rotate(45deg);border-radius:8px;background:linear-gradient(135deg,#b9b0ff,#7c6cff 55%,#3d2fb0);box-shadow:0 0 18px #7c6cff88}
+.pip:after{content:'';position:absolute;left:15px;top:19px;width:5px;height:7px;border-radius:3px;background:#120f26;box-shadow:11px 0 #120f26}
+@keyframes pipBob{50%{transform:translateY(-4px)}}
+#pipBox .say{flex:1;font-size:15px;line-height:1.45}
+#pipBox .say b.n{display:block;font-family:Unbounded,system-ui;font-size:12px;letter-spacing:.06em;color:#b9b0ff;margin-bottom:3px}
+#pipBox .row{margin-top:10px;gap:8px}
+#pipIntro{position:fixed;inset:0;z-index:62;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;background:radial-gradient(circle at 50% 42%,#241c5c,#05060e 70%)}
+#pipIntro.on{display:flex;animation:fade .5s var(--ease)}
+#pipIntro .pip{transform:scale(2.2);margin-bottom:34px;animation:none}
+#pipIntro h2{font-family:Unbounded,system-ui;font-size:26px}#pipIntro p{max-width:340px;color:#c9c4ee;line-height:1.5}
+#nav button.pipLock{opacity:.35;pointer-events:none}
+body.calm #pipRing.on,body.calm .pip{animation:none}
+
 @keyframes fade{from{opacity:0}}
 .rpack{width:220px;height:320px;border-radius:22px;position:relative;background:linear-gradient(160deg,var(--a),var(--b));box-shadow:0 30px 80px rgba(0,0,0,.6);display:grid;place-items:center;cursor:pointer}
 .rpack .emb{font-size:80px}.rpack .lbl{position:absolute;bottom:22px;font-family:Unbounded;font-weight:700}
@@ -197,7 +218,7 @@ input[type=search],select{background:var(--ink2);border:1px solid var(--line);co
 </div>
 <div id="reveal"></div>
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
-<div id="toasts"></div>
+<div id="pipRing"></div><div id="pipBox" role="dialog" aria-live="polite"><div class="pip"></div><div class="say"><b class="n">PIP</b><span id="pipTxt"></span><div class="row"><button class="btn sm" id="pipNext">Next</button><button class="btn sm ghost" id="pipSkip">Skip tutorial</button></div></div></div><div id="pipIntro"><div class="pip"></div><h2>Hi, I'm Pip.</h2><p>I'm a Shardling. There are hundreds of us out there, and you're going to collect us all. Let me show you around.</p><button class="btn" id="pipGo">Let's go</button><button class="btn sm ghost" id="pipNo">I know how to play</button></div><div id="toasts"></div>
 <script>
 'use strict';
 // ================= tables =================
@@ -391,7 +412,7 @@ function art(c,v,sil){const k=c.key+'/'+(v===1?1:0)+(sil?'s':'');if(ART[k])retur
 // ================= save =================
 const KEY='shardlings_v1';
 function defaults(){return{coins:600,dust:0,cards:{},fav:{},packs:[],pity:0,boss:1,team:[],rewards:{},seen:{},
-  stats:{packs:0,sold:0,wins:0,battles:0,legend:0,secret:0,gold:0,holo:0,shiny:0,earned:0,crafted:0,dust:0,bestBoss:0},
+  tut:0,stats:{packs:0,sold:0,wins:0,battles:0,legend:0,secret:0,gold:0,holo:0,shiny:0,earned:0,crafted:0,dust:0,bestBoss:0},
   daily:{day:0,claimed:false,quests:[],prog:{},done:{}},lastTimer:0,settings:{sound:true,calm:false,keep:true,vol:.6}}}
 function load(){let d=defaults();try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object'){for(const k in d){if(s[k]===undefined)continue;if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k]))d[k]=Object.assign(d[k],s[k]);else d[k]=s[k]}}}catch(e){}return d}
 let G=load();
@@ -492,7 +513,7 @@ function friendBattle(){const ks=readCode(($('fcode')||{}).value);if(!ks)return 
   const team=G.team.filter(k=>ownsCreature(k)).map(k=>fighter(CR[k]));if(!team.length)return toast('Pick at least one card for your team');
   B={me:team,bot:ks.map(k=>fighter(CR[k])),a:0,b:0,log:"Friend battle. Your move!",busy:false,L:0,friend:1};G.stats.battles++;save();render()}
 function startBattle(){const team=G.team.filter(k=>ownsCreature(k)).map(k=>fighter(CR[k]));if(!team.length)return toast('Pick at least one card for your team');
-  B={me:team,bot:botTeam(G.boss),a:0,b:0,log:'Battle '+G.boss+(G.boss%5===0?' · BOSS':'')+'. Your move!',busy:false,L:G.boss};G.stats.battles++;quest('battle',1);save();render()}
+  B={me:team,bot:PIP.dummy?PIP.dummy(team):botTeam(G.boss),a:0,b:0,log:'Battle '+G.boss+(G.boss%5===0?' · BOSS':'')+'. Your move!',busy:false,L:G.boss};G.stats.battles++;quest('battle',1);save();render()}
 const isWeak=(att,def)=>EL[def.c.ei][4]===EL[att.c.ei][0];
 // Auto-pick: the team that does best against the next opponent (the same team botTeam builds for the Fight button).
 // It plays the fight out with average damage (weaknesses ×2 both ways, your cards step in in team order) and builds
@@ -661,7 +682,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
   render()});
 document.addEventListener('input',e=>{if(e.target.id==='bq'){BV.q=e.target.value;BV.page=0;render();const q=$('bq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}if(e.target.id==='volIn'){G.settings.vol=+e.target.value;save()}});
 document.addEventListener('change',e=>{const id=e.target.id;if(id==='brar')BV.rar=e.target.value;else if(id==='bown')BV.own=e.target.value;else if(id==='bvar')BV.v=e.target.value;else if(id==='msort')MV.sort=e.target.value;else return;BV.page=0;render()});
-$('nav').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;TAB=b.dataset.t;[...$('nav').children].forEach(x=>x.classList.toggle('on',x===b));$('main').scrollTop=0;render()};
+$('nav').onclick=e=>{if(e.target.closest('.pipLock'))return;const b=e.target.closest('[data-t]');if(!b)return;TAB=b.dataset.t;[...$('nav').children].forEach(x=>x.classList.toggle('on',x===b));$('main').scrollTop=0;render()};
 $('setBtn').onclick=settings;
 $('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('on')};
 addEventListener('keydown',e=>{if((e.key==='p'||e.key==='P')&&!e.repeat&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){if($('modal').classList.contains('on'))$('modal').classList.remove('on');else settings();return}if(e.key==='Escape'){if($('modal').classList.contains('on'))$('modal').classList.remove('on');else settings()}
@@ -697,6 +718,49 @@ if(window.LOBBY)LOBBY.init({game:'shardlings',title:'Shardlings',accent:'#7c6cff
     k.sign('SHARDLINGS',0,8,-19,0,0x7c6cff,9);
   }});
 dailyCheck();render();
+
+// ================= Pip: hands-on tutorial. Every step is a real action on the real screens =================
+const PIP={i:-1,on:false,replay:false,s0:null,dummy:null};
+const pipGo=t=>{TAB=t;[...$('nav').children].forEach(x=>x.classList.toggle('on',x.dataset.t===t));$('main').scrollTop=0;render()};
+const PSTEPS=[
+ {tab:'packs',enter(){G.packs.push('mix');save();pipGo('packs')},sel:'[data-a="openinv:mix"]',say:'Here\'s a pack, on me. <b>Tap it</b>, then tap the pack again to tear it open.',done:()=>G.stats.packs>PIP.s0.packs&&!$('reveal').classList.contains('on')},
+ {say:'Nice pull! Every pack has 5 cards and the last one is always <b>Rare or better</b>. The mark shows rarity: ● Common, ◆ Uncommon, ★ Rare, ✦ Epic, ✪ Legendary, ❂ Secret.',next:1},
+ {sel:'#nav [data-t="book"]',unlock:'book',say:'Let\'s see where they went. Open your <b>Book</b>.',done:()=>TAB==='book'},
+ {sel:'#main .grid',top:1,say:'This is your collection. Bright cards are yours, dark ones are still out there. Shiny, Holo and Gold versions count as extra cards.',next:1},
+ {enter(){const ids=Object.keys(G.cards);if(ids.length){const id=ids.sort((a,b)=>sellPrice(b)-sellPrice(a)).pop();G.cards[id]++;save()}},sel:'#nav [data-t="market"]',unlock:'market',say:'Oh look, you got a <b>duplicate</b>. Spares are worth coins. Open the <b>Market</b>.',done:()=>TAB==='market'},
+ {sel:'[data-a="selldup"]',say:'Prices move every day, and <b>HOT</b> cards sell for more. <b>Sell your duplicate</b>.',done:()=>G.stats.sold>PIP.s0.sold},
+ {sel:'#nav [data-t="battle"]',unlock:'battle',say:'Coins buy packs. Now let\'s fight. Open <b>Battle</b>.',done:()=>TAB==='battle'},
+ {sel:'[data-a="auto"]',say:'Tap <b>Auto-pick</b> and I\'ll build a team that counters your opponent.',done:()=>G.team.length>0},
+ {sel:'[data-a="fight"]',say:'Your team is ready. I found you a <b>Training Dummy</b>. Tap <b>Fight</b>!',done:()=>!!B},
+ {sel:'[data-a="atk"]',say:'Tap <b>Attack</b>. Hitting the element it\'s weak to does <b>double damage</b>. If you own a card\'s next form, an <b>Evolve</b> button shows up mid-fight.',done:()=>B&&B.over},
+ {sel:'[data-a="bclose"]',say:'You won! Each win moves you to a harder Battle, and every 5th one is a boss. Tap <b>Continue</b>.',done:()=>!B},
+ {enter(){const need=CRAFT[0];if(G.dust<need){G.dust=need;save();hud()}},sel:'#nav [data-t="craft"]',unlock:'craft',say:'Last two things. I gave you some <b>dust</b> ✨. Open <b>Craft</b>.',done:()=>TAB==='craft'},
+ {sel:'[data-a^="ccraft:"]:not([disabled])',say:'Dust any spare card, then spend dust to make <b>exactly the card you want</b>. <b>Craft</b> this one.',done:()=>G.stats.crafted>PIP.s0.crafted},
+ {sel:'#nav [data-t="quests"]',unlock:'quests',say:'Finally, open <b>Quests</b>.',done:()=>TAB==='quests'},
+ {sel:'[data-a^="qc:"]:not([disabled])',say:'Three new quests every day. You already finished some just now. <b>Claim</b> one!',done:()=>!$q('[data-a^="qc:"]:not([disabled])'),skipIf:()=>!$q('[data-a^="qc:"]:not([disabled])')},
+ {say:'That\'s everything! Free packs come back on the timer and every day. Go fill that Book. I\'ll be in there somewhere. 💜',next:1,last:1}];
+const $q=q=>document.querySelector(q);
+function pipStart(replay){PIP.replay=!!replay;PIP.i=-1;PIP.on=true;$('pipIntro').classList.add('on')}
+function pipLock(){const st=PSTEPS[PIP.i]||{};const open=new Set(['packs']);for(let k=0;k<=PIP.i;k++)if(PSTEPS[k]&&PSTEPS[k].unlock)open.add(PSTEPS[k].unlock);
+ [...$('nav').children].forEach(b=>b.classList.toggle('pipLock',PIP.on&&!open.has(b.dataset.t)))}
+function pipStep(){PIP.i++;const st=PSTEPS[PIP.i];if(!st)return pipEnd(true);if(st.skipIf&&st.skipIf())return pipStep();
+ PIP.s0={packs:G.stats.packs,sold:G.stats.sold,crafted:G.stats.crafted};if(st.enter)st.enter();if(st.tab&&TAB!==st.tab)pipGo(st.tab);pipLock();
+ $('pipTxt').innerHTML=st.say;$('pipNext').style.display=st.next?'':'none';$('pipNext').textContent=st.last?'Done':'Next';$('pipSkip').style.display=st.last?'none':'';
+ $('pipBox').classList.add('on');SFX.click&&SFX.click();pipTick()}
+function pipEnd(finished){PIP.on=false;PIP.dummy=null;$('pipBox').classList.remove('on');$('pipRing').classList.remove('on');$('pipIntro').classList.remove('on');pipLock();
+ if(!G.tut){G.tut=1;if(finished){addCoins(300,'Pip\'s gift');}save()}render()}
+function pipTick(){if(!PIP.on||PIP.i<0)return;const st=PSTEPS[PIP.i],ring=$('pipRing'),box=$('pipBox');
+ const busy=$('reveal').classList.contains('on')||$('modal').classList.contains('on')&&!st.next;box.style.visibility=busy?'hidden':'';
+ if(st.done&&st.done())return pipStep();
+ const el=st.sel&&$q(st.sel);if(el&&!busy){if(!st.sel.startsWith('#nav')&&!el.dataset.pipSeen){el.dataset.pipSeen=1;el.scrollIntoView({block:'center',behavior:'smooth'})}
+  const r=el.getBoundingClientRect(),pad=6,h=Math.min(r.height,innerHeight*.45);Object.assign(ring.style,{left:r.left-pad+'px',top:r.top-pad+'px',width:r.width+pad*2+'px',height:h+pad*2+'px'});ring.classList.add('on');
+  box.classList.toggle('top',r.top+h>innerHeight-200&&r.top>innerHeight*.45)}else{ring.classList.remove('on');box.classList.remove('top')}}
+setInterval(pipTick,250);addEventListener('resize',pipTick);
+$('pipGo').onclick=()=>{$('pipIntro').classList.remove('on');pipStep()};$('pipNo').onclick=()=>pipEnd(false);
+$('pipSkip').onclick=()=>pipEnd(false);$('pipNext').onclick=()=>pipStep();
+PIP.dummy=null;Object.defineProperty(PIP,'dummy',{get(){return PIP.on&&PSTEPS[PIP.i]&&PIP.i<=9?(team=>{const t0=team[0].c,L=CRL.filter(c=>c.s===0&&EL[c.ei][4]===EL[t0.ei][0]);const c=(L.length?L:CRL.filter(c=>c.s===0))[0];const f=fighter(c,.35);return[f]}):null},set(){}});
+addEventListener('hub:tutorial',()=>{if(B)B=null;$('reveal').classList.remove('on');$('modal').classList.remove('on');pipStart(true)});
+if(!G.tut&&!G.stats.packs)setTimeout(()=>pipStart(false),600);
 </script>
 <script src="/intro.js" data-game="shardlings" data-accent="#7c6cff" data-font="Unbounded"></script>
 </body>
