@@ -5,7 +5,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Shardlings</title>
-<script src="/emoji.js"></script><script src="/perf.js"></script><script src="/highlights.js" data-game="shardlings"></script>
+<script src="/emoji.js"></script><script src="/perf.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="/mp.js"></script><script src="/lobby.js"></script><script src="/highlights.js" data-game="shardlings"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -177,6 +178,8 @@ input[type=search],select{background:var(--ink2);border:1px solid var(--line);co
  .flip{--w:118px}.rcards{gap:10px}
  .mrow{grid-template-columns:40px 1fr 70px auto}.mrow .spark{display:none}
 }
+/* 3D lobby panels (lobby.js): a tab's page shown over the lobby; the pack reveal and card details still open on top */
+.lbs-b>main{padding:0;overflow:visible}html.lbs-on #reveal,html.lbs-on .modal{z-index:2147480600}html.lbs-on #toasts{z-index:2147480700}
 </style>
 </head>
 <body>
@@ -639,7 +642,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
    case 'selldup':{let n=0,c=0;for(const id in G.cards){const k=G.cards[id]-1;if(k>0){c+=sell(id,k,true);n+=k}}SFX.coin();toast(`Sold ${n} duplicates for 🪙 ${fmt(c)}`);break}
    case 'sellcom':{let n=0,c=0;for(const id of Object.keys(G.cards)){if(parse(id).c.rar!==0)continue;const k=G.cards[id]-(G.settings.keep?1:0);if(k>0){c+=sell(id,k,true);n+=k}}SFX.coin();toast(`Sold ${n} commons for 🪙 ${fmt(c)}`);break}
    case 'keep':G.settings.keep=!G.settings.keep;save();break;
-   case 'set':G.settings[arg]=!G.settings[arg];document.body.classList.toggle('calm',G.settings.calm);save();settings();return;
+   case 'set':G.settings[arg]=!G.settings[arg];document.body.classList.toggle('calm',G.settings.calm);save();if(window.LOBBY&&LOBBY.sheetOpen)el.classList.toggle('on',!!G.settings[arg]);else settings();return;
    case 'reset':if(confirm('Reset all Shardlings progress?')){localStorage.removeItem(KEY);location.reload()}return;
    case 'tadd':if(!G.team.includes(arg)&&G.team.length<6)G.team.push(arg);save();break;
    case 'tdel':G.team=G.team.filter(k=>k!==arg);save();break;
@@ -666,6 +669,33 @@ addEventListener('keydown',e=>{if((e.key==='p'||e.key==='P')&&!e.repeat&&!/INPUT
 setInterval(()=>{const t=$('tmr');if(t){const tl=TIMER-(Date.now()-G.lastTimer);t.textContent=tl<=0?'Ready now':'Ready in '+fmtT(tl)}},1000);
 addEventListener('beforeunload',save);
 document.body.classList.toggle('calm',G.settings.calm);
+// ================= 3D lobby (lobby.js): a crystal cave full of standing cards. Each tab is a station =================
+function lobTab(t,title,sub,kind,x,z,ry,color){return{id:t,name:title,sub,kind,x,z,ry,color,walk:false,
+  go:LOBBY.sheet(()=>title+' · 🪙 '+$('coinN').textContent,'#main',{before:()=>{$('modal').classList.remove('on');TAB=t;[...$('nav').children].forEach(b=>b.classList.toggle('on',b.dataset.t===t));render()}})}}
+if(window.LOBBY)LOBBY.init({game:'shardlings',title:'Shardlings',accent:'#7c6cff',font:'Unbounded',online:true,party:false,over:false,size:21,
+  menu:()=>true, // every screen is a tab: packs reveal and battles happen inside the panels
+  theme:{sky:0x0c0d18,fog:[26,80],ground:0x1b1d36,ground2:0x171930,light:0xd9d4ff,amb:0x5a5490},
+  toys:['rings'],spawn:[0,6,0],
+  stations:[
+    lobTab('packs','PACKS',()=>'Open packs · 🪙 '+$('coinN').textContent,'crate',0,-10,0,0xffcf5a),
+    lobTab('book','BOOK','Every Shardling you own','board',-9,-6,0.8,0x7c6cff),
+    lobTab('market','MARKET','Buy and sell cards','kiosk',9,-6,-0.8,0x3de0c8),
+    lobTab('craft','CRAFT',()=>'Dust ✨ '+$('dustN').textContent+' · make missing cards','screen',-11,4,1.4,0xb58cff),
+    lobTab('battle','BATTLE','Your team against the wild','arch',11,4,-1.4,0xff6b8a),
+    lobTab('quests','QUESTS','Daily goals and rewards','board',0,11,Math.PI,0x8ee07c),
+    {id:'settings',name:'SETTINGS',sub:'Sound, calm mode, selling',kind:'kiosk',x:-6,z:12,ry:2.6,color:0x9aa0c8,
+     go:LOBBY.sheet('SETTINGS',()=>[...$('mbox').querySelectorAll('.tog'),$('mbox').querySelector('[data-a=reset]')],{before:()=>{settings();$('modal').classList.remove('on')}})},
+  ],
+  deco(k){
+    const T=k.THREE,col=[0x7c6cff,0x3de0c8,0xb58cff,0xff6b8a,0xffcf5a];
+    // shard crystals around the cave: tilted glowing prisms in clusters
+    const geo=new T.CylinderGeometry(0,0.7,1,5);
+    for(let i=0;i<26;i++){const a=i*2.39,r=14+(i%5)*1.4,x=Math.cos(a)*r,z=Math.sin(a)*r,h=2+(i*7%5)*1.1;
+      const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:col[i%5],transparent:true,opacity:0.85}));m.scale.set(1,h,1);m.position.set(x,h/2,z);m.rotation.set((i%3-1)*0.25,a,(i%2?1:-1)*0.18);k.scene.add(m)}
+    // giant standing cards, like a shop display: a frame, a colour panel and a rarity stripe
+    [[-15,-12,0.6],[15,-12,-0.6],[-17,9,1.8],[17,9,-1.8]].forEach(([x,z,ry],i)=>{k.box(3,4.4,0.2,x,0,z,0x0c0d18,{ry});k.box(2.6,2.4,0.25,x,1.7,z,col[i],{ry,solid:false});k.box(2.6,0.35,0.25,x,0.6,z,0xffcf5a,{ry,solid:false})});
+    k.sign('SHARDLINGS',0,8,-19,0,0x7c6cff,9);
+  }});
 dailyCheck();render();
 </script>
 <script src="/intro.js" data-game="shardlings" data-accent="#7c6cff" data-font="Unbounded"></script>
