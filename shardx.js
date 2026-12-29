@@ -168,7 +168,7 @@ const VIEWS={
   <div class="panel"><h3>🐾 Pet</h3><div class="muted">A creature that follows you around the screen.</div><div style="margin-top:8px">${pet?esc(pet.name)+' '+btn('xpet:','Send home','ghost'):'Pick “Make pet” on any card you own.'}</div></div>
   <div class="panel"><h3>🥚 Breeding</h3><div class="muted">Two creatures you own make an egg with a random trait. Eggs hatch in 20 minutes.</div><div class="row" style="margin-top:8px;gap:6px"><select id="xb1">${own().slice(0,300).map(c=>`<option value="${c.key}">${esc(c.name)}</option>`)}</select><select id="xb2">${own().slice(0,300).map(c=>`<option value="${c.key}">${esc(c.name)}</option>`)}</select>${btn('xbreed','Breed (100)')}</div>
    ${X.eggs.map((e,i)=>`<div style="margin-top:6px">🥚 ${elOf(e.el)} egg · ${Date.now()>=e.t?btn('xhatch:'+i,'Hatch!'):'ready in '+fmtT(e.t-Date.now())}</div>`).join('')}</div>
-  <div class="panel"><h3>🧬 Fusion</h3><div class="muted">Fuse two Final forms of different elements into a one-of-a-kind hybrid for your album (uses one copy of each).</div><div class="row" style="margin-top:8px;gap:6px"><select id="xf1">${own().filter(c=>c.s===2).map(c=>`<option value="${c.key}">${esc(c.name)}</option>`)}</select><select id="xf2">${own().filter(c=>c.s===2).map(c=>`<option value="${c.key}">${esc(c.name)}</option>`)}</select>${btn('xfuse','Fuse')}</div>
+  <div class="panel"><h3>🧬 Fusion</h3><div class="muted">Fuse two Final forms of different elements into a one-of-a-kind hybrid you can battle with (uses one copy of each).</div><div class="row" style="margin-top:8px;gap:6px"><select id="xf1">${own().filter(c=>c.s===2).map(c=>`<option value="${c.key}">${esc(c.name)}</option>`)}</select><select id="xf2">${own().filter(c=>c.s===2).map(c=>`<option value="${c.key}">${esc(c.name)}</option>`)}</select>${btn('xfuse','Fuse')}</div>
    <div class="row" style="gap:8px;margin-top:8px">${X.fus.map(f=>`<div style="text-align:center;width:120px"><div style="display:flex"><img src="${art(CR[f.a],0)}" style="width:60px"><img src="${art(CR[f.b],0)}" style="width:60px"></div><b style="font-size:12px">${esc(f.n)}</b></div>`).join('')}</div></div>
   <div class="panel"><h3>🎩 Hats</h3><div class="muted">Buy a hat, then use “Hat” on a card.</div><div class="row" style="gap:6px;margin-top:8px">${HATS.map(h=>X.hatOwn.includes(h)?`<span style="font-size:24px">${h}</span>`:btn('xhat:'+h,h+' 150','ghost')).join('')}</div></div>
   <div class="panel"><h3>📈 Levels and prestige</h3><div class="muted">Cards gain XP in every battle (+2% stats per level, max 20). At 20 you can prestige for a star (+5% each). Five stars make a card Mythic.</div>
@@ -289,5 +289,32 @@ const _vb=vBook;vBook=function(){return _vb().replace('<div class="row" style="m
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a="xmiss"]');if(el){e.stopImmediatePropagation();BV.own=BV.own==='miss'?'all':'miss';BV.page=0;render()}},true);
 // new monthly ranked season
 if(X.season!==month()){if(X.season)X.elo=Math.round((X.elo+1000)/2);X.season=month();xs()}
-eqCheck();checkAch();window.SHX={X,MODES,VIEWS};
+
+// ---------- real fusion hybrids, Mythic rarity, card backs and 3D card view ----------
+RAR.push('Mythic');RMARK.push('✺');RCOL.push('#ff3b3b');BASEP.push(1500);DUSTV.push(700);CRAFT.push(99999);POOL.push([]);
+document.head.insertAdjacentHTML('beforeend','<style>.card.r6{box-shadow:0 0 0 2px #ff3b3b,0 0 26px #ff3b3b88!important;background-image:conic-gradient(from var(--ma,0deg),#ff3b3b22,#ffb34722,#7a5cff22,#ff3b3b22)!important;animation:xma 4s linear infinite}@property --ma{syntax:"<angle>";inherits:false;initial-value:0deg}@keyframes xma{to{--ma:360deg}}'+
+ '.back.bk-bronze{background:linear-gradient(160deg,#a8673a,#3b2214)}.back.bk-silver{background:linear-gradient(160deg,#c9d1dc,#4b5563)}.back.bk-gold{background:linear-gradient(160deg,#ffd76b,#7a5410)}.back.bk-prism{background:conic-gradient(#ff5f7a,#ffd36b,#5ed68a,#4fa8ff,#b46bff,#ff5f7a)}.back.bk-crown{background:radial-gradient(circle,#7a1fa2,#1a0630)}'+
+ '#x3d{position:fixed;inset:0;z-index:95;background:#000c;display:grid;place-items:center;perspective:1200px;touch-action:none}#x3d .c3{width:min(300px,70vw);aspect-ratio:5/7;position:relative;transform-style:preserve-3d;cursor:grab}#x3d .c3>*{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}#x3d .c3 .card{width:100%;--w:100%}#x3d .c3 .back{transform:rotateY(180deg);font-size:80px}#x3d .hint{position:absolute;bottom:24px;color:#fff9;font-size:14px;text-align:center}</style>');
+const BACKICON={plain:'✦',bronze:'🥉',silver:'🥈',gold:'🥇',prism:'🌈',crown:'👑'};
+function backHTML(){return `<div class="back bk-${X.back}">${BACKICON[X.back]||'✦'}</div>`}
+// every face-down card in a pack uses your chosen back
+new MutationObserver(()=>{document.querySelectorAll('.flip>.back:not([data-bk="'+X.back+'"])').forEach(b=>{b.className='back bk-'+X.back;b.dataset.bk=X.back;if(!b.dataset.keep)b.textContent=BACKICON[X.back]||'✦'})}).observe(document.body,{childList:true,subtree:true});
+function makeFusion(f,i){const a=CR[f.a],b=CR[f.b];if(!a||!b)return;const key='F-'+i+'-2';if(CR[key])return;
+ const c={...b,key,ei:a.ei,bi:b.bi,s:2,rar:Math.max(a.rar,b.rar,4),name:f.n,hp:Math.round((a.hp+b.hp)/2*1.15/5)*5,dmg:Math.round((a.dmg+b.dmg)/2*1.15),move:a.move.split(' ')[0]+' '+b.move.split(' ').slice(1).join(' '),weak:a.weak,no:900+i,flav:'A one-of-a-kind hybrid of '+a.name+' and '+b.name+'.',seed:(a.seed^b.seed)>>>0,tr:[...new Set([...(a.tr||[]),...(b.tr||[])])],fusion:1};
+ CR[key]=c;CRL.push(c);if(!owned(cid(c,0)))give(cid(c,0))}
+function makeMythic(k){const o=CR[k];if(!o||o.fusion||o.myth)return;const i=CRL.indexOf(o),key='M-'+i+'-2';if(CR[key])return;
+ const c={...o,key,rar:6,name:'Mythic '+o.name.replace(/^Mythic /,''),hp:Math.round(o.hp*1.25/5)*5,dmg:Math.round(o.dmg*1.25),no:1000+i,flav:'Five prestige stars awakened its true form. '+o.flav,seed:(o.seed^0x5eed)>>>0,myth:1};
+ CR[key]=c;CRL.push(c);POOL[6].push(c);if(!owned(cid(c,0))){give(cid(c,0));return 1}}
+X.fus.forEach(makeFusion);Object.keys(X.star).forEach(k=>stars(k)>=5&&makeMythic(k));save();
+const _xa=window.__shxAct;
+window.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
+ if(a==='xfuse')setTimeout(()=>{const i=X.fus.length-1;if(i>=0&&!CR['F-'+i+'-2']){makeFusion(X.fus[i],i);save();toast('🧬 Your hybrid joined your creatures. Add it to your team!')}},50);
+ if(a.startsWith('xprest:'))setTimeout(()=>{const k=a.slice(7);if(stars(k)>=5&&makeMythic(k)){save();cine(`<div><div style="font-size:24px;color:#ff3b3b">✺ MYTHIC ✺</div>${cardHTML(CR['M-'+CRL.indexOf(CR[k])+'-2'],0)}</div>`,2600)}},50);
+ if(a.startsWith('x3d:'))view3d(a.slice(4));},true);
+function view3d(id){const{c,v}=parse(id);const o=document.createElement('div');o.id='x3d';o.innerHTML='<div class="c3">'+cardHTML(c,v)+backHTML()+'</div><div class="hint">Drag to turn the card · tap outside to close</div>';document.body.appendChild(o);
+ const C=o.querySelector('.c3');let ry=-20,rx=8,vy=0.4,drag=null,raf;const step=()=>{if(!drag){ry+=vy;vy*=0.995;if(Math.abs(vy)<0.15)vy=0.15*Math.sign(vy||1)}C.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`;const sh=((ry%360)+360)%360;C.querySelector('.card').style.setProperty('--mx',(50+Math.sin(ry*Math.PI/180)*50)+'%');raf=requestAnimationFrame(step)};step();
+ C.onpointerdown=e=>{drag=[e.clientX,e.clientY];C.setPointerCapture(e.pointerId)};C.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];ry+=dx*0.5;rx=Math.max(-40,Math.min(40,rx-dy*0.3));vy=dx*0.3;drag=[e.clientX,e.clientY]};C.onpointerup=()=>drag=null;
+ o.onclick=e=>{if(e.target===o){cancelAnimationFrame(raf);o.remove()}}}
+const _cm2=cardModal;cardModal=function(id){_cm2(id);const row=$('mbox')&&$('mbox').querySelector('.row');if(row&&owned(id))row.insertAdjacentHTML('beforeend',btn('x3d:'+id,'🔄 3D view','ghost'))};
+eqCheck();checkAch();window.SHX={X,MODES,VIEWS,makeFusion,makeMythic};
 })();
