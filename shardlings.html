@@ -542,7 +542,7 @@ const FX=(()=>{let cv,cx,P=[],raf=0,dpr=1;const calm=()=>G.settings.calm||matchM
     bolt(x1,y1,x2,y2,col,w=6,life=.18){const pts=[[x1,y1]],n=10;for(let i=1;i<n;i++){const t=i/n;pts.push([x1+(x2-x1)*t+rnd(-26,26),y1+(y2-y1)*t+rnd(-26,26)])}pts.push([x2,y2]);add({k:'bolt',pts,col,w,life,add:1,fade:.4,x:0,y:0})},
     beam(x1,y1,x2,y2,col,w=18,life=.35){add({k:'beam',x1,y1,x2,y2,col,w,life,add:1,x:0,y:0})},
     flash(col='#fff',a=.5){const d=document.createElement('div');d.className='fxflash';d.style.background=col;d.style.opacity=a;document.body.appendChild(d);setTimeout(()=>d.remove(),420)},
-    shake(el,amt=10,ms=380){if(!el||!el.animate||calm())return;const f=[];for(let i=0;i<8;i++){const q=amt*(1-i/8);f.push({transform:`translate(${rnd(-q,q)}px,${rnd(-q,q)}px)`})}f.push({transform:'none'});el.animate(f,{duration:ms,easing:'ease-out'})},
+    shake(el,amt=10,ms=380){if(!el||!el.animate||calm())return;amt*=window.HubShake?HubShake():1;if(!amt)return;const f=[];for(let i=0;i<8;i++){const q=amt*(1-i/8);f.push({transform:`translate(${rnd(-q,q)}px,${rnd(-q,q)}px)`})}f.push({transform:'none'});el.animate(f,{duration:ms,easing:'ease-out'})},
     // something that flies from a to b; resolves when it lands
     fly(x1,y1,x2,y2,o={}){return new Promise(res=>{const dur=o.dur||.32,arc=o.arc||0;add({k:o.k||'glow',x:x1,y:y1,col:o.col,r:o.r||26,life:dur,add:1,fade:0,rot:0,
       upd(p,dt,k){const e=k*k*(3-2*k);p.x=x1+(x2-x1)*e;p.y=y1+(y2-y1)*e-Math.sin(Math.PI*e)*arc;p.rot+=dt*10;if(o.trail&&Math.random()<(lite?.6:1))o.trail(p.x,p.y)}});setTimeout(res,dur*1000)})}};
